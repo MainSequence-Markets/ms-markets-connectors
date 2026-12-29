@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add `ms-markets-connectors skills sync` with six developer skills and offline
+  examples for provider setup, account sync, APIs, market data, portfolios and
+  execution with a simulated venue.
 - Remove the upper limit on `ms-markets`. The package needs `ms-markets>=6.6.0`.
 
 ## [0.1.1] - 2026-12-29

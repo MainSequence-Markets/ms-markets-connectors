@@ -18,6 +18,32 @@ Providers serving FastAPI routes and running analytical portfolios can install
 `ms-markets-connectors[fastapi,portfolios]`. To test the development release,
 install `ms-markets-connectors` with `--pre`.
 
+## Build a connector with the developer skills
+
+From your provider repository, use the command installed with the library.
+Preview first to see the installed version, the previous pin and the destination.
+
+```sh
+ms-markets-connectors skills sync --path . --dry-run --json
+ms-markets-connectors skills sync --path .
+```
+
+The command replaces `.agents/skills/ms_markets_connectors/` with the packaged
+skills and examples. Keep local edits outside this directory. Rerun after
+upgrading the library. Importing the package never installs skills.
+
+Start with `ms-connectors-build-provider` for a statement reader, then use
+`ms-connectors-account-sync` for durable snapshots and `ms-connectors-expose-provider`
+for an authenticated API. Add only the capabilities your provider supports.
+
+- `ms-connectors-market-data` covers final candles, changing membership and replay.
+- `ms-connectors-portfolios` covers account-owned signals, scheduled runs and retirement.
+- `ms-connectors-execution` covers order reservations and recovery after a lost
+  acknowledgement using a simulated venue.
+
+The [provider guide](docs/migration.md#developer-skills) includes prompts and
+commands to exercise all six examples offline.
+
 ## Read capabilities and sync an account
 
 Pass an authenticated HTTP session with a fixed base URL. For a hosted release,

@@ -29,6 +29,54 @@ requires a step in an observable operation. Provider API versions are independen
 reported in project configuration and OpenAPI. Authorization and persistence remain
 with each provider. A refusal is an HTTP error. A failed operation is a pollable result.
 
+## Developer skills
+
+Install the base package for a statement reader or
+`ms-markets-connectors[fastapi,testing]` for the HTTP walkthrough. In the
+provider's Python environment, run the following from the repository root.
+
+```sh
+ms-markets-connectors skills sync --dry-run --json
+ms-markets-connectors skills sync
+```
+
+The command uses the version installed in the environment running it. With
+`uv`, prefix each command with `uv run`. The optional `--path` selects an
+existing destination directory. It does not switch Python environments.
+No platform login or provider checkout is required to copy the bundle.
+
+**The sync replaces the entire `.agents/skills/ms_markets_connectors/` directory.**
+Keep your own skills in a sibling folder. The SDK writes the installed version
+in `PINNED_FROM.txt`. After an upgrade, compare the dry run's
+`previous_version` to `pinned_version` and refresh the bundle. This leaves
+`AGENTS.md`, the SDK and Markets skills, and `.tau/skills/` untouched.
+
+Try these prompts with your coding agent, or read each skill's `SKILL.md`.
+
+| Skill | Example task |
+| --- | --- |
+| `ms-connectors-build-provider` | Build a read-only adapter for this synthetic statement. Prove a second import adds no fills. |
+| `ms-connectors-account-sync` | Connect the reader to owner-scoped sync and read the operation after restarting the store. |
+| `ms-connectors-expose-provider` | Expose discovery and sync, then exercise the API as two local callers using the shared client. |
+| `ms-connectors-market-data` | Price the current holdings, skip an unfinished candle and replay an overlapping window after membership changes. |
+| `ms-connectors-portfolios` | Validate account-owned weights, schedule one grouped run and keep the configuration when retirement fails. |
+| `ms-connectors-execution` | Simulate a lost order acknowledgement and reconcile the same order without submitting it again. |
+
+Run the standalone examples with synthetic inputs. The API uses a local identity
+double. The portfolio and execution examples use fake services. No keys, order
+placement or hosted Jobs are needed. Install `ms-markets-connectors[portfolios]`
+when integrating a real Markets portfolio engine.
+
+```sh
+skills=.agents/skills/ms_markets_connectors
+python "$skills/ms-connectors-build-provider/references/statement.py"
+python "$skills/ms-connectors-account-sync/references/capture.py"
+python "$skills/ms-connectors-expose-provider/references/api.py"
+python "$skills/ms-connectors-market-data/references/bars.py"
+python "$skills/ms-connectors-portfolios/references/portfolio.py"
+python "$skills/ms-connectors-execution/references/replay.py"
+```
+
 ## Implement a provider
 
 1. Implement only the ports needed from `providers`. Resolve a batch of stable native
