@@ -47,10 +47,12 @@ jobs:
       - name: Install the provider wheel and replace its locked connector with the candidate
         working-directory: provider
         run: |
-          uv sync --locked --no-install-project
-          uv build --wheel
-          uv pip install --no-deps --reinstall dist/*.whl ../dist/*.whl
-          uv pip check
+          # Use setup-python's supported 3.13 patch for both steps. The providers
+          # pin a separate local patch in .python-version.
+          uv sync --locked --no-install-project --python "$pythonLocation/bin/python"
+          uv build --wheel --python "$pythonLocation/bin/python"
+          uv pip install --python .venv/bin/python --no-deps --reinstall dist/*.whl ../dist/*.whl
+          uv pip check --python .venv/bin/python
       - name: Check HTTP, CLI, MCP, account sync and order replay with local doubles
         working-directory: provider
         run: |
