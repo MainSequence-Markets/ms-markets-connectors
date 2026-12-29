@@ -1,0 +1,376 @@
+{
+  "cli": {
+    "": [
+      "--help",
+      "-h"
+    ],
+    "account": [
+      "--help",
+      "-h"
+    ],
+    "account backfill-listing-fields": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "account delete": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "account get": [
+      "--help",
+      "-h"
+    ],
+    "account list": [
+      "--active",
+      "--help",
+      "--limit",
+      "--no-active",
+      "--offset",
+      "--ordering",
+      "--search",
+      "-h"
+    ],
+    "account refresh": [
+      "--help",
+      "-h"
+    ],
+    "account register": [
+      "--account-name",
+      "--api-key-secret-name",
+      "--help",
+      "--no-paper",
+      "--paper",
+      "--plan-only",
+      "--secret-key-secret-name",
+      "-h"
+    ],
+    "account remove-keys": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "account update": [
+      "--account-name",
+      "--active",
+      "--api-key-secret-name",
+      "--help",
+      "--no-active",
+      "--secret-key-secret-name",
+      "-h"
+    ],
+    "asset": [
+      "--help",
+      "-h"
+    ],
+    "asset link-calendars": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "asset register": [
+      "--account-uid",
+      "--execute",
+      "--help",
+      "--symbols",
+      "--timeout",
+      "-h"
+    ],
+    "holdings": [
+      "--help",
+      "-h"
+    ],
+    "holdings capture": [
+      "--account-uid",
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "holdings list": [
+      "--account-uid",
+      "--as-of",
+      "--asset-identifiers",
+      "--help",
+      "--limit",
+      "--offset",
+      "--ordering",
+      "-h"
+    ],
+    "market-data": [
+      "--help",
+      "-h"
+    ],
+    "market-data bar-configuration": [
+      "--help",
+      "-h"
+    ],
+    "market-data bar-configuration create": [
+      "--account-uid",
+      "--adjustment",
+      "--asset-source",
+      "--asset-uids",
+      "--description",
+      "--enabled",
+      "--feed",
+      "--frequency",
+      "--help",
+      "--name",
+      "--no-enabled",
+      "--no-scheduled",
+      "--scheduled",
+      "-h"
+    ],
+    "market-data bar-configuration delete": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "market-data bar-configuration get": [
+      "--help",
+      "-h"
+    ],
+    "market-data bar-configuration list": [
+      "--asset-source",
+      "--enabled",
+      "--help",
+      "--limit",
+      "--no-enabled",
+      "--no-scheduled",
+      "--offset",
+      "--ordering",
+      "--scheduled",
+      "--search",
+      "-h"
+    ],
+    "market-data bar-configuration update": [
+      "--account-uid",
+      "--adjustment",
+      "--asset-source",
+      "--asset-uids",
+      "--description",
+      "--enabled",
+      "--feed",
+      "--frequency",
+      "--help",
+      "--name",
+      "--no-enabled",
+      "--no-scheduled",
+      "--scheduled",
+      "-h"
+    ],
+    "market-data dataset": [
+      "--help",
+      "-h"
+    ],
+    "market-data dataset get": [
+      "--help",
+      "-h"
+    ],
+    "market-data dataset list": [
+      "--help",
+      "--ordering",
+      "-h"
+    ],
+    "market-data prices": [
+      "--asset-identifiers",
+      "--asset-uids",
+      "--dataset-uid",
+      "--end",
+      "--help",
+      "--limit",
+      "--offset",
+      "--ordering",
+      "--start",
+      "-h"
+    ],
+    "market-data update": [
+      "--configuration-uid",
+      "--execute",
+      "--hash-namespace",
+      "--help",
+      "-h"
+    ],
+    "portfolio": [
+      "--help",
+      "-h"
+    ],
+    "portfolio adopt": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "portfolio delete": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "portfolio get": [
+      "--help",
+      "-h"
+    ],
+    "portfolio list": [
+      "--account-uid",
+      "--help",
+      "--limit",
+      "--offset",
+      "--ordering",
+      "--search",
+      "--signal-definition-uid",
+      "-h"
+    ],
+    "portfolio rebalance": [
+      "--help",
+      "-h"
+    ],
+    "portfolio rebalance create": [
+      "--calendar-identifier",
+      "--description",
+      "--event-offset-seconds",
+      "--help",
+      "--name",
+      "--rebalance-cadence",
+      "--rebalance-event",
+      "--rebalance-weekday",
+      "--session-label",
+      "--strategy",
+      "-h"
+    ],
+    "portfolio rebalance delete": [
+      "--execute",
+      "--help",
+      "-h"
+    ],
+    "portfolio rebalance get": [
+      "--help",
+      "-h"
+    ],
+    "portfolio rebalance list": [
+      "--help",
+      "--limit",
+      "--offset",
+      "--ordering",
+      "--search",
+      "-h"
+    ],
+    "portfolio rebalance update": [
+      "--calendar-identifier",
+      "--description",
+      "--event-offset-seconds",
+      "--help",
+      "--name",
+      "--rebalance-cadence",
+      "--rebalance-event",
+      "--rebalance-weekday",
+      "--session-label",
+      "--strategy",
+      "-h"
+    ],
+    "portfolio run": [
+      "--help",
+      "-h"
+    ],
+    "portfolio runs": [
+      "--help",
+      "--limit",
+      "-h"
+    ]
+  },
+  "operations": [
+    "DELETE /v1/accounts/{account_uid}",
+    "DELETE /v1/market-data/bar-configurations/{configuration_uid}",
+    "DELETE /v1/portfolio-configurations/{configuration_uid}",
+    "DELETE /v1/portfolio-rebalance-configurations/{configuration_uid}",
+    "DELETE /v1/signal-definitions/{definition_uid}",
+    "GET /health",
+    "GET /v1/accounts",
+    "GET /v1/accounts/discovery",
+    "GET /v1/accounts/key-requests",
+    "GET /v1/accounts/key-requests/{key_request_uid}",
+    "GET /v1/accounts/{account_uid}",
+    "GET /v1/accounts/{account_uid}/holdings",
+    "GET /v1/accounts/{account_uid}/holdings/discovery",
+    "GET /v1/accounts/{account_uid}/holdings/latest",
+    "GET /v1/accounts/{account_uid}/holdings/latest/discovery",
+    "GET /v1/accounts/{account_uid}/holdings/{holdings_set_uid}",
+    "GET /v1/accounts/{account_uid}/orders",
+    "GET /v1/assets",
+    "GET /v1/assets/discovery",
+    "GET /v1/assets/registration/operations/{operation_uid}",
+    "GET /v1/assets/{asset_uid}",
+    "GET /v1/market-data/bar-configurations",
+    "GET /v1/market-data/bar-configurations/discovery",
+    "GET /v1/market-data/bar-configurations/{configuration_uid}",
+    "GET /v1/market-data/datasets",
+    "GET /v1/market-data/datasets/discovery",
+    "GET /v1/market-data/datasets/{dataset_uid}",
+    "GET /v1/market-data/datasets/{dataset_uid}/observations",
+    "GET /v1/market-data/datasets/{dataset_uid}/observations/discovery",
+    "GET /v1/operations/job-runs/{job_run_uid}",
+    "GET /v1/operations/{operation_uid}",
+    "GET /v1/portfolio-configurations",
+    "GET /v1/portfolio-configurations/discovery",
+    "GET /v1/portfolio-configurations/{configuration_uid}",
+    "GET /v1/portfolio-configurations/{configuration_uid}/runs",
+    "GET /v1/portfolio-configurations/{configuration_uid}/weights",
+    "GET /v1/portfolio-rebalance-configurations",
+    "GET /v1/portfolio-rebalance-configurations/discovery",
+    "GET /v1/portfolio-rebalance-configurations/{configuration_uid}",
+    "GET /v1/project-state/capabilities",
+    "GET /v1/project-state/configuration",
+    "GET /v1/signal-definitions",
+    "GET /v1/signal-definitions/discovery",
+    "GET /v1/signal-definitions/{definition_uid}",
+    "GET /v1/signal-definitions/{definition_uid}/weights",
+    "PATCH /v1/accounts/{account_uid}",
+    "PATCH /v1/market-data/bar-configurations/{configuration_uid}",
+    "PATCH /v1/portfolio-configurations/{configuration_uid}",
+    "PATCH /v1/portfolio-rebalance-configurations/{configuration_uid}",
+    "PATCH /v1/signal-definitions/{definition_uid}",
+    "POST /v1/accounts",
+    "POST /v1/accounts/actions/capture-holdings",
+    "POST /v1/accounts/actions/capture-holdings/preflight",
+    "POST /v1/accounts/actions/remove-keys",
+    "POST /v1/accounts/actions/remove-keys/preflight",
+    "POST /v1/accounts/key-requests/{key_request_uid}/actions/cancel",
+    "POST /v1/accounts/registration/preflight",
+    "POST /v1/accounts/{account_uid}/actions/delete/preflight",
+    "POST /v1/accounts/{account_uid}/actions/refresh",
+    "POST /v1/accounts/{account_uid}/actions/remove-keys",
+    "POST /v1/accounts/{account_uid}/actions/sync",
+    "POST /v1/accounts/{account_uid}/holdings/actions/capture",
+    "POST /v1/accounts/{account_uid}/holdings/actions/capture/preflight",
+    "POST /v1/accounts/{account_uid}/orders/actions/cancel",
+    "POST /v1/accounts/{account_uid}/orders/actions/submit",
+    "POST /v1/accounts/{account_uid}/orders/actions/submit/preflight",
+    "POST /v1/accounts/{account_uid}/orders/actions/sync",
+    "POST /v1/assets/registration/execute",
+    "POST /v1/assets/registration/operations",
+    "POST /v1/assets/registration/plan",
+    "POST /v1/market-data/bar-configurations",
+    "POST /v1/market-data/bar-configurations/{configuration_uid}/actions/resolve",
+    "POST /v1/market-data/bar-configurations/{configuration_uid}/actions/update",
+    "POST /v1/portfolio-configurations",
+    "POST /v1/portfolio-configurations/provided-weights",
+    "POST /v1/portfolio-configurations/{configuration_uid}/actions/run",
+    "POST /v1/portfolio-configurations/{configuration_uid}/weights",
+    "POST /v1/portfolio-rebalance-configurations",
+    "POST /v1/signal-definitions",
+    "POST /v1/signal-definitions/{definition_uid}/weights"
+  ],
+  "tools": [
+    "alpaca_account_key_request",
+    "alpaca_get_job_run_status",
+    "alpaca_manage_account",
+    "alpaca_manage_bar_configuration",
+    "alpaca_manage_portfolio",
+    "alpaca_manage_rebalance_configuration",
+    "alpaca_project_state",
+    "alpaca_query_accounts",
+    "alpaca_query_assets",
+    "alpaca_query_bar_configurations",
+    "alpaca_query_portfolios",
+    "alpaca_query_rebalance_configurations",
+    "alpaca_register_assets"
+  ]
+}
