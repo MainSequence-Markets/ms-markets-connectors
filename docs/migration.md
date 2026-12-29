@@ -66,7 +66,7 @@ def import_statement(report, account_uid, insert_once):
 ```
 
 The store must insert each pair of account and native fill ID at most once.
-The [executable example](../tests/test_workflows.py) replays the same statement.
+The [executable example](https://github.com/MainSequence-Markets/ms-markets-connectors/blob/development/tests/test_workflows.py) replays the same statement.
 There is no trading, bar, portfolio or Agent registration in that example.
 
 ## Execution and recovery

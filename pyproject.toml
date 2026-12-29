@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ms-markets-connectors"
-version = "0.1.0"
+version = "0.1.1"
 description = "Typed broker contracts and workflows for ms-markets"
 readme = "README.md"
 license = "LicenseRef-PolyForm-Shield-1.0.0"
@@ -23,11 +23,24 @@ portfolios = ["ms-markets[portfolios]>=6.6.0,<7", "empyrical-reloaded>=0.5.12", 
 testing = ["pytest>=8", "httpx>=0.28"]
 
 [project.urls]
+Documentation = "https://mainsequence-markets.github.io/ms-markets-connectors/"
 Source = "https://github.com/MainSequence-Markets/ms-markets-connectors"
 Issues = "https://github.com/MainSequence-Markets/ms-markets-connectors/issues"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.14", "httpx>=0.28"]
+dev = [
+  "pytest>=8", "ruff>=0.14", "httpx>=0.28", "packaging>=24.2", "twine>=7,<8",
+  "mkdocs>=1.6,<2", "mkdocs-material>=9.5", "mkdocs-mermaid2-plugin>=1.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ms_markets_connectors"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/ms_markets_connectors", "/scripts", "/tests", "/docs",
+  "/mkdocs.yml", "/README.md", "/LICENSE", "/CHANGELOG.md", "/pyproject.toml",
+]
 
 [tool.ruff]
 line-length = 100
