@@ -117,6 +117,32 @@ The store must insert each pair of account and native fill ID at most once.
 The [executable example](https://github.com/MainSequence-Markets/ms-markets-connectors/blob/development/tests/test_workflows.py) replays the same statement.
 There is no trading, bar, portfolio or Agent registration in that example.
 
+## Where tests belong
+
+Use three levels of verification.
+
+| Scope | Location | Example |
+| --- | --- | --- |
+| Connector library | `tests/` | Run scheduling, failure handling and the performance calculation once using local doubles. |
+| Behavior required of both adapters | `conformance/` | Exercise the same authenticated API, MCP, CLI, account sync and portfolio checks on each installed provider. |
+| Exchange or deployment choice | Provider repository | Verify credentials, exchange orders, table migrations, deployment files and the selected annualization factor. |
+
+From a provider checkout, run the common suite in its environment with a sibling
+library checkout. Each process must have one provider installed. The tests use
+the provider's Agent card and skill directory, a local identity server and
+in-memory Markets and venue responses.
+
+```sh
+.venv/bin/python -I -m pytest -q -o pythonpath= ../ms-markets-connectors/conformance
+```
+
+The provider wheel matrix installs the candidate library over each provider's
+locked version. The ordinary library test command needs neither provider.
+The conformance suite ships in the source distribution only. A new provider
+adds its package and profile to the test adapter and a pinned revision to the
+matrix. Keep new shared assertions in a single test and pass venue-specific
+expectations through the adapter.
+
 ## Execution and recovery
 
 The shared code validates intent, reserves identities and constructs ledger payloads.
@@ -137,7 +163,7 @@ A stronger cross-version guarantee would require separate storage review.
 
 ## Rollout and rollback
 
-Both providers use the same release series, `>=0.1.0,<0.2`, with exact artifacts
+Both providers use the same release series, `>=0.1.1,<0.2`, with exact artifacts
 in their locks. Alpaca started on Markets 6.6.0 and Binance on 6.6.3. Both migrated provider
 locks select 6.6.3. The Markets API stays on 6.6.3 while the 6.6.4 development changes are
 under review. Test both applications against the candidate separately. Keep the
