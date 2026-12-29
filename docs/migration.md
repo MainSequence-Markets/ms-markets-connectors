@@ -29,6 +29,54 @@ requires a step in an observable operation. Provider API versions are independen
 reported in project configuration and OpenAPI. Authorization and persistence remain
 with each provider. A refusal is an HTTP error. A failed operation is a pollable result.
 
+## Developer skills
+
+Install the base package for a statement reader or
+`ms-markets-connectors[fastapi,testing]` for the HTTP walkthrough. In the
+provider's Python environment, run the following from the repository root.
+
+```sh
+ms-markets-connectors skills sync --dry-run --json
+ms-markets-connectors skills sync
+```
+
+The command uses the version installed in the environment running it. With
+`uv`, prefix each command with `uv run`. The optional `--path` selects an
+existing destination directory. It does not switch Python environments.
+No platform login or provider checkout is required to copy the bundle.
+
+**The sync replaces the entire `.agents/skills/ms_markets_connectors/` directory.**
+Keep your own skills in a sibling folder. The SDK writes the installed version
+in `PINNED_FROM.txt`. After an upgrade, compare the dry run's
+`previous_version` to `pinned_version` and refresh the bundle. This leaves
+`AGENTS.md`, the SDK and Markets skills, and `.tau/skills/` untouched.
+
+Try these prompts with your coding agent, or read each skill's `SKILL.md`.
+
+| Skill | Example task |
+| --- | --- |
+| `ms-connectors-build-provider` | Build a read-only adapter for this synthetic statement. Prove a second import adds no fills. |
+| `ms-connectors-account-sync` | Connect the reader to owner-scoped sync and read the operation after restarting the store. |
+| `ms-connectors-expose-provider` | Expose discovery and sync, then exercise the API as two local callers using the shared client. |
+| `ms-connectors-market-data` | Price the current holdings, skip an unfinished candle and replay an overlapping window after membership changes. |
+| `ms-connectors-portfolios` | Validate account-owned weights, schedule one grouped run and keep the configuration when retirement fails. |
+| `ms-connectors-execution` | Simulate a lost order acknowledgement and reconcile the same order without submitting it again. |
+
+Run the standalone examples with synthetic inputs. The API uses a local identity
+double. The portfolio and execution examples use fake services. No keys, order
+placement or hosted Jobs are needed. Install `ms-markets-connectors[portfolios]`
+when integrating a real Markets portfolio engine.
+
+```sh
+skills=.agents/skills/ms_markets_connectors
+python "$skills/ms-connectors-build-provider/references/statement.py"
+python "$skills/ms-connectors-account-sync/references/capture.py"
+python "$skills/ms-connectors-expose-provider/references/api.py"
+python "$skills/ms-connectors-market-data/references/bars.py"
+python "$skills/ms-connectors-portfolios/references/portfolio.py"
+python "$skills/ms-connectors-execution/references/replay.py"
+```
+
 ## Implement a provider
 
 1. Implement only the ports needed from `providers`. Resolve a batch of stable native
@@ -69,6 +117,32 @@ The store must insert each pair of account and native fill ID at most once.
 The [executable example](https://github.com/MainSequence-Markets/ms-markets-connectors/blob/development/tests/test_workflows.py) replays the same statement.
 There is no trading, bar, portfolio or Agent registration in that example.
 
+## Where tests belong
+
+Use three levels of verification.
+
+| Scope | Location | Example |
+| --- | --- | --- |
+| Connector library | `tests/` | Run scheduling, failure handling and the performance calculation once using local doubles. |
+| Behavior required of both adapters | `conformance/` | Exercise the same authenticated API, MCP, CLI, account sync and portfolio checks on each installed provider. |
+| Exchange or deployment choice | Provider repository | Verify credentials, exchange orders, table migrations, deployment files and the selected annualization factor. |
+
+From a provider checkout, run the common suite in its environment with a sibling
+library checkout. Each process must have one provider installed. The tests use
+the provider's Agent card and skill directory, a local identity server and
+in-memory Markets and venue responses.
+
+```sh
+.venv/bin/python -I -m pytest -q -o pythonpath= ../ms-markets-connectors/conformance
+```
+
+The provider wheel matrix installs the candidate library over each provider's
+locked version. The ordinary library test command needs neither provider.
+The conformance suite ships in the source distribution only. A new provider
+adds its package and profile to the test adapter and a pinned revision to the
+matrix. Keep new shared assertions in a single test and pass venue-specific
+expectations through the adapter.
+
 ## Execution and recovery
 
 The shared code validates intent, reserves identities and constructs ledger payloads.
@@ -89,7 +163,7 @@ A stronger cross-version guarantee would require separate storage review.
 
 ## Rollout and rollback
 
-Both providers use the same release series, `>=0.1.0,<0.2`, with exact artifacts
+Both providers use the same release series, `>=0.1.1,<0.2`, with exact artifacts
 in their locks. Alpaca started on Markets 6.6.0 and Binance on 6.6.3. Both migrated provider
 locks select 6.6.3. The Markets API stays on 6.6.3 while the 6.6.4 development changes are
 under review. Test both applications against the candidate separately. Keep the

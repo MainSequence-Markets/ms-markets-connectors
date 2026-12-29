@@ -21,3 +21,4 @@ nav:
   - Architecture:
       - Shared connectors: adrs/0036_ms_markets_connectors.md
       - Implementation and rollout: implementation_tasks/0036_ms_markets_connectors.md
+      - Connector authoring skills plan: implementation_tasks/connector_authoring_skills.md

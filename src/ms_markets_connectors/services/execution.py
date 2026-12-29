@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal, Protocol
@@ -283,3 +283,52 @@ class MarketsOrderReservations:
             client_order_id__in=client_ids,
             limit=len(client_ids) + 1,
         )
+
+
+def prepare_submission[T: OrderRecord](
+    records: Sequence[T],
+    *,
+    account_uid: str,
+    previous: Sequence[T],
+    retry: bool,
+    lookup: Callable[[T], Any],
+    translate: Callable[..., T],
+) -> tuple[list[T], dict[str, T], list[T]]:
+    """Bind immutable order identities and reconcile all remote evidence before reservation.
+
+    This step performs reads only. A venue receives only the pending records after a
+    successful reservation. A mismatch aborts the whole batch before a broker write.
+    """
+    from dataclasses import replace
+
+    from ms_markets_connectors.services.markets import each_together
+
+    # Each order's Markets uid: the one its batch already holds for it on a retry, else a new one.
+    known = {record.client_order_id: record.order_uid for record in previous}
+    records = [
+        replace(
+            record,
+            order_uid=known.get(record.client_order_id)
+            or order_identity(account_uid, record.client_order_id),
+        )
+        for record in records
+    ]
+    if retry:
+        verify_batch(previous, records)
+    placed: dict[str, T] = {}
+    pending: list[T] = []
+    held = each_together(lookup, records)
+    previous_by_id = {item.client_order_id: item for item in previous}
+    for record, existing_order in zip(records, held, strict=True):
+        known_order = reconcile(
+            record,
+            previous_by_id.get(record.client_order_id),
+            existing_order,
+            translate=translate,
+        )
+        if known_order is None:
+            pending.append(record)
+        else:
+            placed[record.client_order_id] = known_order
+
+    return records, placed, pending
