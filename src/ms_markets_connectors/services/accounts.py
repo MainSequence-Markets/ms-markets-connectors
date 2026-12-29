@@ -25,7 +25,7 @@ def ensure_cash_currency_asset(identifier: str) -> str:
 
     Cash is an account balance denominated in a shared currency, not a provider catalog asset.
     Consequently this writes only the built-in currency ``AssetType`` and ``Asset`` rows: it never
-    creates an ``provider details`` or ``CurrencySpot`` row.
+    creates a provider detail or ``CurrencySpot`` row.
     """
     from msm.api.assets import Asset, AssetType
     from msm.constants import ASSET_TYPE_CURRENCY, ASSET_TYPE_CURRENCY_DEFINITION
@@ -644,3 +644,69 @@ def refresh_account(
     if refreshed is None:
         raise RuntimeError("Refreshed account registration could not be read back.")
     return refreshed
+
+
+def resolve_unknown_positions(
+    positions: list[Any],
+    *,
+    venue: Venue,
+    lookup_key: Callable[[Any], str],
+    read: Callable[..., Any],
+    validate: Callable[..., None],
+    identifier: Callable[[Any], str],
+) -> tuple[dict[int, str], list[Any]]:
+    """One catalog request for any misses, keeping every position but registering each asset once."""
+    if not positions:
+        return {}, []
+    keys = [lookup_key(position) for position in positions]
+    records = read(list(dict.fromkeys(keys)))
+    identifiers = {}
+    new_assets = {}
+    for position, key in zip(positions, keys, strict=True):
+        record = records.get(key)
+        if record is None:
+            continue
+        validate(position, record)
+        native_id = venue.asset_id(record)
+        identifiers[id(position)] = identifier(native_id)
+        new_assets[str(native_id)] = record
+    return identifiers, list(new_assets.values())
+
+
+def update_registration(
+    account_uid: str,
+    *,
+    account_name: str | None,
+    account_is_active: bool | None,
+    venue: Venue,
+    registration: Callable[..., Any],
+    start: Callable[[], Any],
+    details: type[Any],
+    listing_values: Callable[..., Any],
+    rotate: Callable[..., None] | None,
+) -> dict[str, Any]:
+    """Update listing metadata and delegate secret verification and rotation to the provider."""
+    from msm.api.accounts import Account
+    from msm.repositories.crud import update_model
+
+    current = registration(account_uid)
+    if current is None:
+        raise LookupError(f"{venue.title} account registration {account_uid!s} does not exist.")
+    context = start().context
+    values = {
+        key: value
+        for key, value in {
+            "account_name": account_name,
+            "account_is_active": account_is_active,
+        }.items()
+        if value is not None
+    }
+    if values:
+        account = Account.update(account_uid, values)
+        update_model(context, model=details, uid=account_uid, values=listing_values(account))
+    if rotate is not None:
+        rotate(context, current)
+    updated = registration(account_uid)
+    if updated is None:
+        raise RuntimeError("Updated account registration could not be read back.")
+    return updated

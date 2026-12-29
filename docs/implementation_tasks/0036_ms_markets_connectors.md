@@ -37,6 +37,14 @@ groups symbols by actual storage progress, splits groups by the venue request li
 merges final bars. The adapter supplies the trading calendar and the frame timestamps.
 No table migration or change to a Job path is required.
 
+The adapter binds its physical models and mandatory market filter to
+`services.configuration_queries.ConfigurationQuery`. The library applies that scope
+to every page, count, scheduled selection and identifier lookup. `services.price_sources`
+resolves storage for all profiles together. An unknown profile fails independently.
+The shared order planner reconciles identities first. The provider reserves orders and
+verifies the reservation before placing anything. A pending sell group precedes the buy
+group. The provider alone makes broker calls, handles rejections and writes the ledger.
+
 The shared test suite uses a synthetic venue to verify decisions independently of either
 application. Run the conformance suite once per isolated environment with a single provider
 wheel. Run the provider's own tests in its checkout to exercise runtime bindings, schema

@@ -102,7 +102,8 @@ def test_the_bar_configuration_list_filters_on_uids() -> None:
             return_value={},
         ),
     ):
-        assert list_bar_configurations(uids=[str(FIRST), str(SECOND)]) == ([], 0)
+        # A page past the end needs a separate count. Verify the UID scope on both reads.
+        assert list_bar_configurations(uids=[str(FIRST), str(SECOND)], offset=25) == ([], 0)
     _assert_filtered_on_uids(statements)
 
 

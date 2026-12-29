@@ -623,3 +623,252 @@ def list_account_orders(
                 }
             )
     return items[offset : offset + limit], len(items)
+
+
+def cash_buying_power_check(
+    deps: ExecutionDependencies,
+    account: Any,
+    records: list[StoredOrder],
+    *,
+    venue: Venue,
+    tolerance: float,
+) -> tuple[list[PreTradeCheck], list[str]]:
+    """Estimate net buys using one price read. Margin venues supply their own policy."""
+    buys = [record for record in records if record.side == "buy"]
+    if not buys:
+        return [], []
+
+    def symbol(record: StoredOrder) -> str:
+        return record.venue_symbol or record.symbol
+
+    try:
+        prices = dict(deps.price_reader([symbol(record) for record in records]))
+    except Exception:  # noqa: BLE001 - price readers are optional across broker SDKs
+        logger.warning("Latest trade prices are unavailable; buying power is not estimated.")
+        prices = {}
+    unpriced = [record.client_order_id for record in buys if symbol(record) not in prices]
+    if unpriced:
+        return [], [
+            "Buying power was not estimated for "
+            + ", ".join(unpriced)
+            + f": no latest trade price. {venue.title} decides at submission."
+        ]
+    required = sum(record.quantity * prices[symbol(record)] for record in buys) - sum(
+        record.quantity * prices.get(symbol(record), 0.0)
+        for record in records
+        if record.side == "sell"
+    )
+    available = _float(getattr(account, "buying_power", None))
+    if available is None:
+        available = _float(getattr(account, "cash", None))
+    if available is None:
+        return [], [f"{venue.title} reported no buying power; {venue.title} decides at submission."]
+    if required > available + tolerance:
+        return [
+            PreTradeCheck(
+                "insufficient_buying_power",
+                f"The buys need about {required:,.2f} net of the sells; the account's buying power is {available:,.2f}.",
+            )
+        ], []
+    return [], []
+
+
+def resolve_order_assets(
+    submission: OrderBatchSubmission,
+    *,
+    venue: Venue,
+    readable: dict[str, Any],
+    registered: Any,
+    live_assets: Mapping[str, Any],
+    record_type: type[StoredOrder],
+    venue_rules: bool,
+    invalid_identifier_message: str,
+    validate: Callable[..., None] | None = None,
+) -> tuple[list[StoredOrder], list[PreTradeCheck], list[str]]:
+    from ms_markets_connectors.services.order_rows import is_whole_quantity
+
+    records = []
+    checks = []
+    warnings = []
+    for leg in submission.legs:
+        record = record_type.from_leg(leg)
+        records.append(record)
+        asset_id = readable.get(leg.asset_identifier)
+        if asset_id is None:
+            checks.append(
+                PreTradeCheck("unknown_asset", invalid_identifier_message, leg.client_order_id)
+            )
+            continue
+        if leg.asset_identifier not in registered:
+            checks.append(
+                PreTradeCheck(
+                    "asset_not_registered",
+                    "The asset is not registered in this connector; register it first.",
+                    leg.client_order_id,
+                )
+            )
+        asset = live_assets.get(leg.asset_identifier)
+        if asset is None:
+            checks.append(
+                PreTradeCheck(
+                    "unknown_asset", f"{venue.title} does not know this asset.", leg.client_order_id
+                )
+            )
+            continue
+        symbol = str(getattr(asset, "symbol", "") or "").upper() or leg.symbol
+        if symbol != leg.symbol.upper():
+            warnings.append(
+                f"{leg.client_order_id}: {venue.title} lists the asset as {symbol}; the order is placed under that symbol."
+            )
+        if validate is not None:
+            try:
+                validate(leg, asset, symbol)
+            except ValueError as exc:
+                checks.append(PreTradeCheck("invalid_order", str(exc), leg.client_order_id))
+        record.venue_symbol = symbol
+        setattr(record, venue.asset_id_field, str(asset_id))
+        if not venue_rules:
+            continue
+        status = (_enum_str(getattr(asset, "status", None)) or "active").lower()
+        if not getattr(asset, "tradable", False) or status != "active":
+            checks.append(
+                PreTradeCheck(
+                    "asset_not_tradable",
+                    f"{symbol} is not tradable at {venue.title}.",
+                    leg.client_order_id,
+                )
+            )
+        if not is_whole_quantity(leg.quantity) and not getattr(asset, "fractionable", False):
+            checks.append(
+                PreTradeCheck(
+                    "fractional_quantity_not_allowed",
+                    f"{symbol} trades in whole shares only.",
+                    leg.client_order_id,
+                )
+            )
+    return records, checks, warnings
+
+
+def check_batch(
+    *,
+    validate_legs: Callable[[], list[PreTradeCheck]],
+    read_account: Callable[[], Any],
+    resolve_assets: Callable[[], Any],
+    registration_checks: Callable[[], list[PreTradeCheck]],
+    account_checks: Callable[..., list[PreTradeCheck]] | None,
+    market_hours: Callable[[], list[PreTradeCheck]] | None,
+    buying_power: Callable[..., Any] | None,
+) -> tuple[list[StoredOrder], list[PreTradeCheck], list[str]]:
+    """Collect independent reads, applying only the policies explicitly selected by the venue."""
+    checks = validate_legs()
+    reads = [read_account, resolve_assets]
+    if market_hours is not None:
+        reads.append(market_hours)
+    account, (records, asset_checks, warnings), *hours_checks = all_together(*reads)
+    checks.extend(registration_checks())
+    if account_checks is not None:
+        checks.extend(account_checks(account))
+    checks.extend(asset_checks)
+    for found in hours_checks:
+        checks.extend(found)
+    if buying_power is not None and not checks:
+        power_checks, power_warnings = buying_power(account, records)
+        checks.extend(power_checks)
+        warnings.extend(power_warnings)
+    return records, checks, warnings
+
+
+@dataclass(frozen=True, slots=True)
+class SubmissionPlan:
+    """A reconciled batch. No order placement or ledger mutation happens during planning."""
+
+    records: list[StoredOrder]
+    placed: dict[str, StoredOrder]
+    pending: list[StoredOrder]
+    previous: list[StoredOrder]
+    warnings: list[str]
+    now: dt.datetime
+
+    def ordered_results(
+        self,
+        *,
+        batch_id: str,
+        submitting: bool,
+        reservations: Callable[[list[str]], list[Any]],
+        place_group: Callable[..., list[StoredOrder]],
+        wait_for_sells: Callable[..., list[StoredOrder]],
+    ) -> list[StoredOrder]:
+        """Run each pending side once, wait between sides, return the original order."""
+        from ms_markets_connectors.services.execution import verify_reservation
+
+        if self.pending or submitting:
+            reserved = reservations([record.client_order_id for record in self.records])
+            verify_reservation(self.records, batch_id, reserved)
+        placed = dict(self.placed)
+        sells = [record for record in self.pending if record.side == "sell"]
+        buys = [record for record in self.pending if record.side == "buy"]
+        if sells:
+            for record in place_group(sells):
+                placed[record.client_order_id] = record
+            if buys:
+                for record in wait_for_sells([placed[r.client_order_id] for r in sells]):
+                    placed[record.client_order_id] = record
+        if buys:
+            for record in place_group(buys):
+                placed[record.client_order_id] = record
+        return [placed[r.client_order_id] for r in self.records]
+
+
+def plan_submission(
+    *,
+    account_uid: str,
+    batch: Any,
+    check: Callable[..., Any],
+    records_from_batch: Callable[..., Any],
+    lookup: Callable[..., Any],
+    translate: Callable[..., Any],
+    now: Callable[[], dt.datetime],
+) -> SubmissionPlan:
+    from ms_markets_connectors.services.execution import PreTradeCheckError, prepare_submission
+
+    if batch is not None and not _same_uid(batch.target_account_uid, account_uid):
+        raise PreTradeCheckError(
+            [PreTradeCheck("batch_id_in_use", "The batch_id already belongs to another account.")]
+        )
+    records, checks, warnings = check()
+    if checks:
+        raise PreTradeCheckError(checks)
+    when = now()
+    previous = records_from_batch(batch) if batch is not None else []
+    records, placed, pending = prepare_submission(
+        records,
+        account_uid=account_uid,
+        previous=previous,
+        retry=batch is not None,
+        translate=translate,
+        lookup=lookup,
+    )
+    return SubmissionPlan(records, placed, pending, previous, warnings, when)
+
+
+def submission_message(records: Sequence[StoredOrder], venue: Venue) -> str | None:
+    refused = sum(1 for record in records if record.terminal and not record.broker_order_id)
+    if refused:
+        return f"{refused} of {len(records)} orders were refused by {venue.title} at submission."
+    return None
+
+
+def cancellation_outcome(
+    current: list[StoredOrder],
+    *,
+    cancel_group: Callable[..., list[str | None]],
+    refresh: Callable[..., list[StoredOrder]],
+) -> tuple[list[StoredOrder], list[str], str | None]:
+    """Cancel only open remote orders. Read again only after an accepted request."""
+    open_orders = [record for record in current if not record.terminal and record.broker_order_id]
+    refusals = cancel_group(open_orders) if open_orders else []
+    warnings = [refusal for refusal in refusals if refusal is not None]
+    requested = len(refusals) - len(warnings)
+    if not requested:
+        return current, warnings, None
+    return refresh(current), warnings, f"Cancellation requested for {requested} orders."
