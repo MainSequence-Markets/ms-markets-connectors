@@ -29,6 +29,36 @@ requires a step in an observable operation. Provider API versions are independen
 reported in project configuration and OpenAPI. Authorization and persistence remain
 with each provider. A refusal is an HTTP error. A failed operation is a pollable result.
 
+## Publish and read flat holdings
+
+For a complete, validated report on an authorized connector account, claim
+each account and observation time through the unique Markets holdings set.
+Keep full UTC precision. Pass `overwrite=False` for nonempty registrations
+to protect the same key against competing writers. Call `ms_markets_connectors.services.holdings.publish_flat`
+with the account UID and the aware observation time. For providers using
+`services.account_holdings.capture_account_holdings`, pass the function as
+`publish_flat=publish_flat`. Use the same callback on RegisterAccountPorts
+to publish the first observation after registering a flat account. Omit it
+to preserve the earlier local-only behavior.
+Never treat missing or unresolvable positions as evidence of closure.
+
+On the configured Markets remote backend, use the set to select the time.
+
+```python
+from ms_markets_connectors.services.holdings import read_snapshot
+
+current = read_snapshot(account_uid)
+if current is None:
+    print("No published observation")
+elif not current.holdings:
+    print("Flat", current.holdings_set_uid, current.time_index)
+```
+
+Pass `at` to read history. An undated row lookup on Markets 6.6.3 can still
+return a previous position after a zero-row set was published. Migrate those
+readers before relying on closes. Refresh any legacy local-only result with a
+newer venue observation. Do not rewrite history.
+
 ## Developer skills
 
 Install the base package for a statement reader or
@@ -36,8 +66,8 @@ Install the base package for a statement reader or
 provider's Python environment, run the following from the repository root.
 
 ```sh
-ms-markets-connectors skills sync --dry-run --json
-ms-markets-connectors skills sync
+ms-markets-connectors onboard --dry-run --json
+ms-markets-connectors onboard
 ```
 
 The command uses the version installed in the environment running it. With
@@ -45,7 +75,16 @@ The command uses the version installed in the environment running it. With
 existing destination directory. It does not switch Python environments.
 No platform login or provider checkout is required to copy the bundle.
 
-**The sync replaces the entire `.agents/skills/ms_markets_connectors/` directory.**
+**Onboarding replaces four managed directories under `.agents/skills/`.** The
+SDK, Markets, MetaTables and connector wheels supply `mainsequence`, `ms_markets`,
+`metatables` and `ms_markets_connectors` respectively. Each report lists actual
+skill paths including nested groups. The command checks all four bundles and
+destinations first. The SDK replaces each directory atomically. If a later
+write fails, check the error for completed namespaces, correct the cause and
+rerun. The authenticated platform bundle stays separate.
+
+For a connector-only refresh, run `ms-markets-connectors skills sync --dry-run --json`
+then `ms-markets-connectors skills sync`. This replaces only `.agents/skills/ms_markets_connectors/`.
 Keep your own skills in a sibling folder. The SDK writes the installed version
 in `PINNED_FROM.txt`. After an upgrade, compare the dry run's
 `previous_version` to `pinned_version` and refresh the bundle. This leaves
@@ -56,6 +95,9 @@ Try these prompts with your coding agent, or read each skill's `SKILL.md`.
 | Skill | Example task |
 | --- | --- |
 | `ms-connectors-build-provider` | Build a read-only adapter for this synthetic statement. Prove a second import adds no fills. |
+| `ms-connectors-markets-runtime` | Reopen storage after a lost publication receipt and recover the same operation. |
+| `ms-connectors-register-assets` | Verify a typed perpetual and publish a short with the correct quantity and direction. |
+| `ms-connectors-operate-provider` | Verify the installed application, block a worker with an incompatible schema and test a release. |
 | `ms-connectors-account-sync` | Connect the reader to owner-scoped sync and read the operation after restarting the store. |
 | `ms-connectors-expose-provider` | Expose discovery and sync, then exercise the API as two local callers using the shared client. |
 | `ms-connectors-market-data` | Price the current holdings, skip an unfinished candle and replay an overlapping window after membership changes. |
@@ -70,6 +112,9 @@ when integrating a real Markets portfolio engine.
 ```sh
 skills=.agents/skills/ms_markets_connectors
 python "$skills/ms-connectors-build-provider/references/statement.py"
+python "$skills/ms-connectors-markets-runtime/references/runtime.py"
+python "$skills/ms-connectors-register-assets/references/registration.py"
+python "$skills/ms-connectors-operate-provider/references/readiness.py"
 python "$skills/ms-connectors-account-sync/references/capture.py"
 python "$skills/ms-connectors-expose-provider/references/api.py"
 python "$skills/ms-connectors-market-data/references/bars.py"
@@ -119,6 +164,15 @@ There is no trading, bar, portfolio or Agent registration in that example.
 
 ## Where tests belong
 
+For a new read-only provider, use `ms_markets_connectors.testing.reader` from
+the installed wheel. `assert_reader_surface(app, additional=...)` checks the
+three required operations plus an explicit set of additional method and path
+pairs. `assert_reader_readback(owner, other, anonymous, operation)` checks the
+saved result with three provider-supplied test clients. Run it after reopening
+the store, and assert that the venue read count does not change. These checks
+require no provider name, CLI or Agent. The broader suite below still targets
+the original two providers.
+
 Use three levels of verification.
 
 | Scope | Location | Example |
@@ -163,7 +217,7 @@ A stronger cross-version guarantee would require separate storage review.
 
 ## Rollout and rollback
 
-Both providers use the same release series, `>=0.1.1,<0.2`, with exact artifacts
+Both providers use the same release series, `>=0.1.3,<0.2`, with exact artifacts
 in their locks. Alpaca started on Markets 6.6.0 and Binance on 6.6.3. Both migrated provider
 locks select 6.6.3. The Markets API stays on 6.6.3 while the 6.6.4 development changes are
 under review. Test both applications against the candidate separately. Keep the

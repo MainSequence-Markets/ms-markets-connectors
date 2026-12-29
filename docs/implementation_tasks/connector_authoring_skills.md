@@ -1,7 +1,10 @@
 # Plan for teaching developers to build connectors
 
 **Implemented in the development tree.** The [provider guide](../migration.md#developer-skills)
-describes the command and all six skills. The first three cover two use cases.
+describes onboarding and all nine skills. The
+[production readiness review](production_connector_skills.md) compares their
+offline examples with a deployed connector and proposes the next acceptance tests.
+The first three skills cover two use cases.
 
 1. **Import a broker statement.** Resolve instruments, read a snapshot and import
    fills twice. The second import adds zero rows. The example runs without a broker
@@ -120,7 +123,7 @@ Each skill extends a provider independently. Run the offline examples from the
 
 ## Implementation and release checks
 
-1. **Package all six skills.** Keep one source under
+1. **Package all nine skills.** Keep one source under
    `.agents/skills/ms_markets_connectors/<skill>/SKILL.md`. Follow the
    [Markets Hatch configuration](https://github.com/MainSequence-Markets/MainSequenceMarkets/blob/v6.6.3/pyproject.toml)
    to include that tree in the sdist and force-include it as
@@ -141,7 +144,7 @@ Each skill extends a provider independently. Run the offline examples from the
    version, including a development build. Validate names, descriptions, local
    references and runnable examples from the copied tree.
 4. **Test from a new provider's perspective.** Give a clean project only the
-   wheel, copied skills and synthetic inputs. Run all six examples and test a
+   wheel, copied skills and synthetic inputs. Run all nine examples and test a
    provider extension with other checkouts and network access blocked.
    For a new provider with HTTP, CLI and tools, use `testing.surface` and
    a provider-owned baseline. `testing.assert_surface` ships fixtures only for

@@ -32,8 +32,13 @@ class Statement:
         yield from self.rows
 
 
-def ingest(path, uid, row_account):
-    row = {"account_uid": row_account, "fill_id": "F1", "identifier": "REPORT::17"}
+def ingest(path, uid, row_account, price="1.25"):
+    row = {
+        "account_uid": row_account,
+        "fill_id": "F1",
+        "identifier": "REPORT::17",
+        "price": Decimal(price),
+    }
     report = Statement(uid, [row])
     provider = Provider(catalog=report, accounts=report, history=report)
     assert provider.capabilities() == ("catalog", "accounts", "history")
@@ -45,17 +50,25 @@ def ingest(path, uid, row_account):
         with db:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS fills (account TEXT, fill TEXT, instrument TEXT,"
-                " PRIMARY KEY (account, fill))"
+                " price TEXT, PRIMARY KEY (account, fill))"
             )
 
             def insert_once(account, fill_id, record):
-                return (
-                    db.execute(
-                        "INSERT INTO fills VALUES (?, ?, ?) ON CONFLICT(account, fill) DO NOTHING",
-                        (account, fill_id, record["identifier"]),
-                    ).rowcount
-                    == 1
-                )
+                key = account, fill_id
+                price = record["price"]
+                if not price.is_finite() or price <= 0:
+                    raise ValueError("Invalid price")
+                if db.execute(
+                    "INSERT INTO fills VALUES (?, ?, ?, ?) ON CONFLICT(account, fill) DO NOTHING",
+                    (*key, record["identifier"], str(price)),
+                ).rowcount:
+                    return True
+                asset, previous = db.execute(
+                    "SELECT instrument, price FROM fills WHERE account=? AND fill=?", key
+                ).fetchone()
+                if (asset, Decimal(previous)) != (record["identifier"], price):
+                    raise ValueError("Conflicting fill")
+                return False
 
             return provider.import_history(uid, insert_once=insert_once)
     finally:
@@ -66,6 +79,13 @@ if __name__ == "__main__":
     with TemporaryDirectory() as folder:
         path = folder + "/history.db"
         assert [ingest(path, uid, uid) for uid in ("one", "one", "two")] == [1, 0, 1]
+        assert ingest(path, "one", "one", "1.250") == 0
+        try:
+            ingest(path, "one", "one", "3.5")
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Conflicting replay accepted")
         try:
             ingest(path, "one", "two")
         except ValueError:

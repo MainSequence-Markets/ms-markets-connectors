@@ -8,7 +8,8 @@ description: Implement account-owned analytical portfolios in a provider using m
 Install `ms-markets-connectors[portfolios]` for the Markets portfolio engine.
 The [offline example](references/portfolio.py) uses a publication double and
 a fake Markets client. It exercises ownership, signal validation, dispatch
-and retirement without a deployment. Short paths below are under
+and a tick with one successful run and one failure. It also checks retirement
+without a deployment. Short paths below are under
 `ms_markets_connectors`.
 
 ## Bind the configuration
@@ -47,18 +48,33 @@ and retirement without a deployment. Short paths below are under
 3. For scheduled work call `operations.jobs.dispatch_portfolios` with a list
    of due configurations and a set of active configuration UID strings.
    `preflight_many` returns a mapping keyed by string UID with an object
-   exposing `allowed` and `blockers`, or an exception, for each candidate.
+   exposing `allowed` and `blockers` (a list of strings), or an exception, for each candidate.
    `start_run(job, allowed_uids)` returns a pair with the JobRun UID first.
    Submit one tick using `configuration_command_args(*allowed_uids)`. Report
    skipped and failed configurations separately. The workflow owns the schedule.
 4. In the Job, construct `services.series.PortfolioRunEntry` for each configuration.
+   Supply the engine configuration, portfolio unique identifier and registered
+   calendar UID. A display name like `24/7` is insufficient for a hosted run.
    Pass them to `run_portfolios(entries, rebalance_output_table=..., event_ledger_output_table=...)`.
-   Each answer in input order is a `PortfolioRunAnswer` or an exception. Record
+   Each answer in input order is a `PortfolioRunAnswer` or an exception. Check
+   the UID and unique identifier on successful answers before saving results. Record
    the actual published row counts and first rebalance per successful run.
    Read history via `portfolio_values` and `portfolio_weights_as_of`. Published
    series stay in Markets.
 
-## End a configuration
+## Verify valuation before release
+
+Use `ms_markets/portfolios/portfolio_workflow` in the onboarded skills.
+Exercise a real engine run against disposable storage. Use a registered
+calendar UID, typed instrument terms and prices available at the rebalance
+instant. Test stale and missing marks separately from missing trade candles.
+For perpetuals reconcile funding, variation margin, quantity rounding and
+contract multipliers against an independent fixture. An exposure can remain
+open with zero settled value. Read back published weights and values through
+Markets and verify that private rebalance and event rows stay in provider
+storage. Verify two identical ticks publish no duplicate history.
+
+## Retire safely
 
 Retirement preserves history. Bind `services.transactions.MarketsTransactions`
 to a supplier of the authorized Markets client. Call `retire_portfolios` with

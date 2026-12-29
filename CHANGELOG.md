@@ -2,9 +2,23 @@
 
 ## [Unreleased]
 
-- Add `ms-markets-connectors skills sync` with six developer skills and offline
-  examples for provider setup, account sync, APIs, market data, portfolios and
-  execution with a simulated venue.
+## [0.1.3] - 2026-12-29
+
+- Publish an explicit empty holdings set for a verified flat account and
+  select current holdings by set, including closes. Registration and later captures
+  can opt in with `publish_flat`. Add development release checks to the skills.
+- Add `ms-markets-connectors onboard` for the installed SDK, Markets, MetaTables
+  and connector skill bundles. Keep `skills sync` for a connector-only refresh.
+- Ship nine developer skills with offline examples for registration, Markets
+  integration, service operation, provider setup, account sync, APIs, market
+  data, portfolios and simulated execution.
+- Add reusable reader checks for route coverage, owner access and operation retrieval.
+
+## [0.1.2] - 2026-12-29
+
+- Share provider workflows, account and asset registration, portfolio queries,
+  bar ingestion, pricing, schedule handling and order sequencing.
+- Ship six connector authoring skills and a connector-only sync command.
 - Remove the upper limit on `ms-markets`. The package needs `ms-markets>=6.6.0`.
 
 ## [0.1.1] - 2026-12-29

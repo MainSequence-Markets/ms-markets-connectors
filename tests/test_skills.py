@@ -27,13 +27,16 @@ EXPECTED = {
     "ms-connectors-market-data": "bars.py",
     "ms-connectors-portfolios": "portfolio.py",
     "ms-connectors-execution": "replay.py",
+    "ms-connectors-markets-runtime": "runtime.py",
+    "ms-connectors-register-assets": "registration.py",
+    "ms-connectors-operate-provider": "readiness.py",
 }
 
 
-def command(cwd, *args):
+def command(cwd, *args, onboard=False):
     executable = Path(sysconfig.get_path("scripts")) / skills.DISTRIBUTION
     process = subprocess.run(
-        [str(executable), "skills", "sync", "--json", *args],
+        [str(executable), *(["onboard"] if onboard else ["skills", "sync"]), "--json", *args],
         cwd=cwd,
         check=True,
         text=True,
@@ -58,6 +61,61 @@ def test_import_and_preview_do_not_install(tmp_path):
     assert preview["pinned_version"] == version(skills.DISTRIBUTION)
     assert set(preview["skills"]) == set(EXPECTED)
     assert not (tmp_path / ".agents").exists()
+
+
+def test_onboard_four_managed_namespaces_and_preserve_project(tmp_path):
+    preview = command(tmp_path, "--dry-run", onboard=True)
+    assert preview["dry_run"] and not (tmp_path / ".agents").exists()
+    root = tmp_path / ".agents/skills"
+    keep = [
+        tmp_path / "AGENTS.md",
+        tmp_path / ".tau/skills/private.md",
+        root / "mainsequence_platform/keep.md",
+        root / "provider/keep.md",
+    ]
+    for path in keep:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("unchanged")
+    command(tmp_path)
+    result = command(tmp_path, onboard=True)
+    assert not result["dry_run"]
+    expected_namespaces = {"mainsequence", "ms_markets", "metatables", "ms_markets_connectors"}
+    assert {row["namespace"] for row in result["namespaces"]} == expected_namespaces
+    for row in result["namespaces"]:
+        actual = root / row["namespace"]
+        assert row["skills"] and all(
+            (actual / name / "SKILL.md").is_file() for name in row["skills"]
+        )
+        pin = (actual / "PINNED_FROM.txt").read_text().splitlines()
+        assert f"pinned_version={version(row['library_name'])}" in pin
+        assert "command=ms-markets-connectors onboard" in pin
+        if row["namespace"] == skills.NAMESPACE:
+            assert row["previous_version"] == version(skills.DISTRIBUTION)
+            assert set(row["skills"]) == set(EXPECTED)
+    assert all(p.read_text() == "unchanged" for p in keep)
+
+
+@pytest.mark.parametrize("reason", ["missing", "symlink", "checkout", "parent"])
+def test_onboard_preflights_every_bundle_before_modifying_any(
+    tmp_path, monkeypatch, capsys, reason
+):
+    root = tmp_path / ".agents/skills"
+    sentinel = root / "mainsequence/keep"
+    sentinel.parent.mkdir(parents=True)
+    sentinel.write_text("keep")
+    if reason == "missing":
+        monkeypatch.setattr(skills, "_bundle", lambda: tmp_path / "absent")
+    elif reason == "symlink":
+        (root / "metatables").symlink_to(tmp_path, target_is_directory=True)
+    elif reason == "parent":
+        root.rename(tmp_path / "actual")
+        root.symlink_to(tmp_path / "actual", target_is_directory=True)
+    else:
+        (tmp_path / "pyproject.toml").write_text('[project]\nname="ms-markets"')
+    assert skills.main(["onboard", "--json", "--path", str(tmp_path)]) == 2
+    assert json.loads(capsys.readouterr().out)["error"]
+    assert sentinel.read_text() == "keep"
+    assert not (root / "ms_markets").exists()
 
 
 def test_refresh_removes_retired_files_and_preserves_neighbors(tmp_path):
@@ -131,8 +189,12 @@ def copied(tmp_path):
     return tmp_path / skills.SOURCE
 
 
-def test_refresh_adds_optional_capabilities_even_with_unchanged_version(copied, tmp_path):
-    optional = {"ms-connectors-market-data", "ms-connectors-portfolios", "ms-connectors-execution"}
+def test_refresh_adds_production_skills_even_with_unchanged_version(copied, tmp_path):
+    optional = {
+        "ms-connectors-register-assets",
+        "ms-connectors-markets-runtime",
+        "ms-connectors-operate-provider",
+    }
     for name in optional:
         (copied / name).rename(tmp_path / name)
     preview = command(tmp_path, "--dry-run")
@@ -203,6 +265,17 @@ def test_copied_capture_and_api_interoperate(copied, tmp_path, monkeypatch):
         op = client.sync_account(uid)
         assert op.status == "succeeded" and op.result.account_uid == uid
         assert client.operation(op.operation_uid) == op
+        from ms_markets_connectors.testing.reader import assert_reader_readback
+
+        def caller(identity):
+            def get(path):
+                person.json.return_value = {"uid": identity}
+                return http.get(path)
+
+            return Mock(get=get)
+
+        with TestClient(api["create_app"](Service())) as anonymous:
+            assert_reader_readback(caller(user), caller(str(uuid4())), anonymous, op)
         person.json.return_value = {"uid": str(uuid4())}
         with pytest.raises(ConnectorError) as denied:
             client.sync_account(uid)

@@ -21,6 +21,7 @@ def register_snapshot(
     register,
     upsert_empty,
     observed_at,
+    publish_flat=None,
 ):
     """Enforce ownership before resolving positions or publishing anything."""
     if owner is not None:
@@ -34,6 +35,10 @@ def register_snapshot(
         ).account
     else:
         account = upsert_empty(**account_values)
+        if publish_flat is not None:
+            if account.unique_identifier != identifier:
+                raise ValueError("The registered account does not match the requested account.")
+            publish_flat(account.uid, observed_at)
     return account, holdings
 
 

@@ -6,13 +6,20 @@ import argparse
 import json
 import sys
 import tomllib
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import PackageNotFoundError, distribution, version
 from pathlib import Path
 
 DISTRIBUTION = "ms-markets-connectors"
 NAMESPACE = "ms_markets_connectors"
 COMMAND = f"{DISTRIBUTION} skills sync"
 SOURCE = Path(".agents", "skills", NAMESPACE)
+
+
+COMPANIONS = (
+    ("mainsequence", "mainsequence", "agent_scaffold/skills"),
+    ("ms-markets", "ms_markets", "msm_cli/_skills/ms_markets"),
+    ("mainsequence-metatable", "metatables", "metatables/_client_skills"),
+)
 
 
 def _library_checkout(path: Path) -> bool:
@@ -46,31 +53,51 @@ def _previous_version(sentinel: Path) -> str | None:
     return None
 
 
-def _sync(path: Path, dry_run: bool) -> dict:
+def _sync(
+    path: Path,
+    dry_run: bool,
+    *,
+    library=DISTRIBUTION,
+    namespace=NAMESPACE,
+    resource=None,
+    command=COMMAND,
+) -> dict:
     from mainsequence.scaffold_skills import copy_scaffold_skills
 
     if not path.is_dir():
         raise ValueError(f"Target directory does not exist: {path}")
-    bundle = _bundle()
-    skills = [p for p in bundle.iterdir() if p.is_dir() and not p.name.startswith((".", "__"))]
-    if not skills or any(not (p / "SKILL.md").is_file() for p in skills):
-        raise ValueError("Missing or incomplete connector skill bundle. Reinstall the package.")
-    installed = version(DISTRIBUTION)
+    if any((path / p).is_symlink() for p in (".agents", ".agents/skills")):
+        raise ValueError("Managed skill parent directories must not be symlinks.")
+    bundle = _bundle() if resource is None else Path(distribution(library).locate_file(resource))
+    skills = []
+    for root in sorted(bundle.iterdir()):
+        if not root.is_dir() or root.name.startswith((".", "__")):
+            continue
+        # The SDK and Markets group several skills under one directory.
+        files = [p for p in root.rglob("SKILL.md") if p.is_file()]
+        if not files or (resource is None and not (root / "SKILL.md").is_file()):
+            raise ValueError(f"Incomplete skill bundle. Reinstall {library}.")
+        skills.extend(p.parent.relative_to(bundle).as_posix() for p in files)
+    if not skills:
+        raise ValueError(f"Empty skill bundle. Reinstall {library}.")
+    installed = version(library)
 
     def copy(*, preview: bool):
         return copy_scaffold_skills(
             code_repository_dir=path,
-            library_name=DISTRIBUTION,
-            namespace=NAMESPACE,
+            library_name=library,
+            namespace=namespace,
             skills_path=bundle,
             pinned_version=installed,
-            command=COMMAND,
+            command=command,
             dry_run=preview,
             code_repository_guard=_guard,
         )
 
     # Let the SDK validate the destination before reading the previous pin.
     result = copy(preview=True)
+    if result.destination_root.exists() and not result.destination_root.is_dir():
+        raise ValueError(f"Expected a directory at {result.destination_root}.")
     previous = _previous_version(result.sentinel_path)
     if not dry_run:
         result = copy(preview=False)
@@ -82,23 +109,63 @@ def _sync(path: Path, dry_run: bool) -> dict:
         "sentinel_path": str(result.sentinel_path),
         "pinned_version": result.pinned_version,
         "previous_version": previous,
-        "skills": [item.name for item in result.copied],
+        "skills": sorted(skills),
     }
+
+
+def _onboard(path: Path, dry_run: bool) -> dict:
+    """Preflight every namespace before replacing any of them."""
+    packages = (*COMPANIONS, (DISTRIBUTION, NAMESPACE, None))
+    for parent in (path.resolve(), *path.resolve().parents):
+        project = parent / "pyproject.toml"
+        if project.is_file():
+            name = tomllib.loads(project.read_text(encoding="utf-8")).get("project", {}).get("name")
+            if name in {p[0] for p in packages}:
+                raise ValueError(f"Cannot onboard inside the {name} source checkout.")
+
+    def install(preview):
+        reports = []
+        for library, namespace, resource in packages:
+            try:
+                reports.append(
+                    _sync(
+                        path,
+                        preview,
+                        library=library,
+                        namespace=namespace,
+                        resource=resource,
+                        command=f"{DISTRIBUTION} onboard",
+                    )
+                )
+            except (OSError, ValueError, RuntimeError, PackageNotFoundError) as exc:
+                completed = ", ".join(r["namespace"] for r in reports) if not preview else ""
+                raise ValueError(
+                    f"{library}: {exc} Updated namespaces: {completed or 'none'}"
+                ) from exc
+        return reports
+
+    reports = install(True)
+    return {"dry_run": dry_run, "namespaces": reports if dry_run else install(False)}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog=DISTRIBUTION)
-    skills = parser.add_subparsers(required=True).add_parser("skills", help="Developer guidance")
+    commands = parser.add_subparsers(required=True, dest="command")
+    skills = commands.add_parser("skills", help="Developer guidance")
     description = f"Replace the entire {SOURCE} directory with the installed developer skills."
     sync = skills.add_subparsers(required=True).add_parser(
         "sync", help=description, description=description
     )
-    sync.add_argument("--path", type=Path, default=Path("."), help="Consuming repository root")
-    sync.add_argument("--dry-run", action="store_true", help="Preview without writing files")
-    sync.add_argument("--json", action="store_true", help="Emit machine-readable output")
+    about = "Replace the installed SDK, Markets, MetaTables and connector skill namespaces."
+    onboard = commands.add_parser("onboard", help=about, description=about)
+    for cmd in (sync, onboard):
+        cmd.add_argument("--path", type=Path, default=Path("."), help="Consuming repository root")
+        cmd.add_argument("--dry-run", action="store_true", help="Preview without writing files")
+        cmd.add_argument("--json", action="store_true", help="Emit machine-readable output")
     args = parser.parse_args(argv)
     try:
-        report = _sync(args.path.expanduser(), args.dry_run)
+        run = _onboard if args.command == "onboard" else _sync
+        report = run(args.path.expanduser(), args.dry_run)
     except (OSError, ValueError, RuntimeError, PackageNotFoundError) as exc:
         if args.json:
             print(json.dumps({"error": str(exc), "dry_run": args.dry_run}))
@@ -109,8 +176,9 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2))
     else:
         action = "Would replace" if args.dry_run else "Replaced"
-        previous = report["previous_version"] or "uninstalled"
-        print(f"{action} {report['destination_root']} ({previous} -> {report['pinned_version']})")
-        for name in report["skills"]:
-            print(f"  {name}")
+        for item in report.get("namespaces", [report]):
+            previous = item["previous_version"] or "uninstalled"
+            print(f"{action} {item['destination_root']} ({previous} -> {item['pinned_version']})")
+            for name in item["skills"]:
+                print(f"  {name}")
     return 0
