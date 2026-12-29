@@ -69,6 +69,20 @@ The store must insert each pair of account and native fill ID at most once.
 The [executable example](https://github.com/MainSequence-Markets/ms-markets-connectors/blob/development/tests/test_workflows.py) replays the same statement.
 There is no trading, bar, portfolio or Agent registration in that example.
 
+## Where tests belong
+
+Test shared behavior here using the public connector functions and local Markets
+doubles. Examples include how weights are normalized, how an account owner is
+represented, and how the client handles partial failures in a batch.
+
+In each provider, test the choices the provider makes and the paths through its
+application. For example, the shared performance suite checks the math for a
+supplied annualization factor. The provider tests verify that equity portfolios
+use 252 and crypto portfolios use 365. The provider also exercises its HTTP
+routes, CLI, authenticated MCP catalog, venue adapter and persistence. Use
+`testing.assert_surface` for the reviewed tool names and keep permission and
+credential tests against the actual API.
+
 ## Execution and recovery
 
 The shared code validates intent, reserves identities and constructs ledger payloads.
@@ -89,7 +103,7 @@ A stronger cross-version guarantee would require separate storage review.
 
 ## Rollout and rollback
 
-Both providers use the same release series, `>=0.1.0,<0.2`, with exact artifacts
+Both providers use the same release series, `>=0.1.1,<0.2`, with exact artifacts
 in their locks. Alpaca started on Markets 6.6.0 and Binance on 6.6.3. Both migrated provider
 locks select 6.6.3. The Markets API stays on 6.6.3 while the 6.6.4 development changes are
 under review. Test both applications against the candidate separately. Keep the
