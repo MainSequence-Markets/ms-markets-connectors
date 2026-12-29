@@ -1,6 +1,14 @@
 # Release notes
 
-## 0.1.0
+## [Unreleased]
+
+## [0.1.1] - 2026-12-29
+
+- Publish development builds on pushes to `development` and stable builds on merges to `main`.
+- Check package contents and test the provider wheels with their PyPI-based locks.
+- Document publishing, the report-only provider example and the initial deployment results.
+
+## [0.1.0] - 2026-12-29
 
 - Move the allocation-aware account sync contract from Markets.
 - Add a typed v1 connector client with explicit release transport, identity checks and bounded polling.

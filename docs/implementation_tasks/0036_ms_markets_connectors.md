@@ -18,11 +18,9 @@ and rollout limits. Protected Markets releases require the maintainers' review.
 ### First rollout on 2026-12-29
 
 The [0.1.0 release](https://github.com/MainSequence-Markets/ms-markets-connectors/releases/tag/v0.1.0)
-contains the reviewed wheel and source archive. Both application locks use the
-same verified GitHub wheel. See the [installation command](../../README.md#install)
-for the SHA-256 digest. PyPI publication needs a trusted publisher for the
-`publish-to-pypi.yml` workflow and `pypi` environment. Do not remove the direct
-wheel source until the distribution is available and both locks can resolve it.
+and [PyPI distribution](https://pypi.org/project/ms-markets-connectors/0.1.0/)
+have identical wheel and source archive hashes. Both provider locks now use
+PyPI. See [Releasing](../releasing.md) for the development and main workflows.
 
 | Component | Revision | Verification |
 | --- | --- | --- |
@@ -146,8 +144,8 @@ The MainSequence-Markets library maintainers own the repository and release.
 - [x] Create `MainSequence-Markets/ms-markets-connectors` in the same organization
   as both backends. Include licensing, a publishing workflow, ADR 0036 and one
   implementation plan.
-- [ ] Confirm maintainers, branch review rules and trusted publishing with the
-  organization owners.
+- [x] Apply the Markets merge and branch protection rules, immutable tags and
+  branch-specific PyPI publishers.
 - [x] Publish `ms-markets-connectors` with import name `ms_markets_connectors`.
   Use Python 3.13 for the initial compatibility matrix. Keep version ranges in
   package metadata, exact application environments in their lockfiles. Build
@@ -492,7 +490,7 @@ provider default leaking into the other adapter.
   wheel of each provider. Check the lowest and current supported versions
   of Markets and Command Center independently.
 - [x] Automate the separate provider wheel checks in CI. The
-  [matrix](../../.github/workflows/checks.yml) checks out each reviewed public
+  [matrix](https://github.com/MainSequence-Markets/ms-markets-connectors/blob/development/.github/workflows/checks.yml) checks out each reviewed public
   commit by SHA, builds both wheels and tests with the provider's lock. Advance
   these pins when accepting a new provider baseline.
 

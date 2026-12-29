@@ -7,17 +7,16 @@ The library runs inside the caller or provider process.
 
 ## Install
 
-Use Python 3.13. The first release is available as a
-[GitHub wheel](https://github.com/MainSequence-Markets/ms-markets-connectors/releases/tag/v0.1.0).
-Install the same artifact as the provider locks with this command.
+Use Python 3.13. Install the [stable distribution](https://pypi.org/project/ms-markets-connectors/)
+for client applications.
 
 ```sh
-python -m pip install "ms-markets-connectors @ https://github.com/MainSequence-Markets/ms-markets-connectors/releases/download/v0.1.0/ms_markets_connectors-0.1.0-py3-none-any.whl#sha256=266873afb5ea970a91489ace481e7d9c9bd67687344936046bc19c74de1bd8bb"
+python -m pip install ms-markets-connectors
 ```
 
-For FastAPI routes and analytical portfolios, use
-`ms-markets-connectors[fastapi,portfolios]` in place of the package name
-before `@`. The client needs neither extra.
+Providers serving FastAPI routes and running analytical portfolios can install
+`ms-markets-connectors[fastapi,portfolios]`. To test the development release,
+install `ms-markets-connectors` with `--pre`.
 
 ## Read capabilities and sync an account
 
@@ -50,6 +49,11 @@ The client never retries a submission or changes providers automatically.
 - [Implementation plan and release checks](docs/implementation_tasks/0036_ms_markets_connectors.md)
 
 ## Development
+
+Changes land on `development`. Each push publishes the declared version with
+a `.devN` suffix. A pull request from `development` into protected `main`
+publishes a stable release on merge. See [Releasing](docs/releasing.md) for
+the checks, tag, documentation deployment and next patch.
 
 Run `uv sync --locked --all-extras`, then `uv run --all-extras pytest -q`.
 The suite uses broker doubles and synthetic records. Build with `uv build`.

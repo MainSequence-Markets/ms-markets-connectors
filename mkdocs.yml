@@ -1,0 +1,23 @@
+site_name: Markets Connectors
+site_url: https://mainsequence-markets.github.io/ms-markets-connectors/
+repo_url: https://github.com/MainSequence-Markets/ms-markets-connectors
+repo_name: MainSequence-Markets/ms-markets-connectors
+theme:
+  name: material
+plugins:
+  - search
+  - mermaid2
+markdown_extensions:
+  - admonition
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true
+nav:
+  - Getting started: index.md
+  - Account sync: account_sync.md
+  - Implement a provider: migration.md
+  - Releasing: releasing.md
+  - Architecture:
+      - Shared connectors: adrs/0036_ms_markets_connectors.md
+      - Implementation and rollout: implementation_tasks/0036_ms_markets_connectors.md
