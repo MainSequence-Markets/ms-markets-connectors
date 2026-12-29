@@ -46,7 +46,7 @@ jobs:
           - provider: alpaca
             revision: e86ecec6433f264b479bf1afb87ce5c252c8d658
           - provider: binance
-            revision: 070e66940565c67543411405c179c7d31abe8b2e
+            revision: 57e9d893c4693c258b97df2ac97c96e61cc8488a
     steps:
       - uses: actions/checkout@v7
         with:

@@ -248,8 +248,13 @@ def test_enabled_and_scheduled_bar_configurations_are_dispatched() -> None:
     sql = " ".join(str(statement.compile(compile_kwargs={"literal_binds": True})).split())
     # Both flags decide: an unscheduled configuration still runs on demand (revision 0024). A
     # `portfolios` feed keeps pricing the portfolios not yet adopted that name it (ADR 0028).
+    # Each Binance installation dispatches only its own family.
+    scope = ""
+    if provider.name == "binance":
+        family = provider.module("settings").FAMILY
+        scope = f"{table}.feed = '{family}' AND "
     assert sql == (
-        f"SELECT {table}.uid FROM {table} WHERE {table}.enabled IS true "
+        f"SELECT {table}.uid FROM {table} WHERE {scope}{table}.enabled IS true "
         f"AND {table}.scheduled IS true "
         f"ORDER BY {table}.name ASC, {table}.uid ASC"
     )

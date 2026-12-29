@@ -8,9 +8,45 @@ Alpaca, installing another exchange's SDK, or deploying a second service. Both
 existing backends keep their v1 contracts, account histories and deployment keys.
 Markets finishes with **zero connector HTTP contracts**.
 
+## Shared workflows in the 0.1.2 development series
+
+The original 0.1.1 release provided the HTTP contracts and initial decisions.
+The development series moves the workflows below behind those contracts.
+A provider can use them independently. Import only the modules needed by the
+application. For FastAPI and portfolio services install the corresponding
+`fastapi` and `portfolios` extras.
+
+| Workflow | Library entry point | Provider responsibility |
+| --- | --- | --- |
+| Catalog and registration | `services.catalog`, `asset_resolution`, `asset_registration.register_batch`, `operations.asset_calendars` | Native identifiers, eligibility, calendar choice, optional enrichment and private table bindings |
+| Accounts | `services.accounts.register_account`, `key_requests`, `account_deletion` | Verify the caller and account, open the client, seal keys and return only public metadata |
+| Holdings and allocation | `services.account_holdings`, `positions`, `allocation`, `sizing` | Broker balances, lots, contract multipliers, valuation and settlement currency |
+| Bars | `services.bar_configurations`, `bar_updates`, `ingestion.ingest` | Updater identity, symbol bindings, client, entitlement, session cutoffs and frame normalization |
+| Portfolios | `services.signal_definitions`, `signal_observations`, `portfolio_configurations`, `portfolio_lifecycle`, `portfolio_runs`, `rebalance_schedule` | Account scope, signal identity, table types, calendars, accounting, annualization and legacy relationships |
+| Execution | `services.execution.prepare_submission`, `order_rows`, `order_batches` | Authorize, look up by native identity, reserve, place, cancel and persist through the provider execution service |
+| Operations and HTTP | `operations.configuration_jobs`, `bar_updates`, `sync_records`, `registration_records`, `fastapi.portfolios`, `fastapi.account_sync` | Workflow names, schedules, runtime setup, identity, route permissions and MCP allowlists |
+
+Pass the installation's `providers.identity.Venue` for names and native metadata fields.
+The immutable `*Ports` classes group callbacks for larger use cases. Bind them at the
+provider boundary with the current authorized runtime. A provider with multiple markets
+must scope reads before paging and dispatch. The Binance adapter keeps its family filter
+for both Spot and USD-M. Only Alpaca supplies the optional legacy feed and OpenFIGI reads.
+
+Keep the concrete updater classes in their original packages. The shared ingestion function
+groups symbols by actual storage progress, splits groups by the venue request limit and
+merges final bars. The adapter supplies the trading calendar and the frame timestamps.
+No table migration or change to a Job path is required.
+
+The shared test suite uses a synthetic venue to verify decisions independently of either
+application. Run the conformance suite once per isolated environment with a single provider
+wheel. Run the provider's own tests in its checkout to exercise runtime bindings, schema
+identity, market-specific rules and the Agent. Never supply live order credentials to this
+suite. To roll back a provider, restore its previous code and lockfile as a pair.
+
+
 ## Release tracking
 
-The implementation lands together in the first wheel. The checkboxes distinguish
+The checkboxes distinguish
 implementation work from independent release and environment checks. See
 [the adoption notes](../migration.md) for pinned consumers, order reservations
 and rollout limits. Protected Markets releases require the maintainers' review.
