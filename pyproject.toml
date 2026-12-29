@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ms-markets-connectors"
-version = "0.1.1"
+version = "0.1.2"
 description = "Typed broker contracts and workflows for ms-markets"
 readme = "README.md"
 license = "LicenseRef-PolyForm-Shield-1.0.0"
