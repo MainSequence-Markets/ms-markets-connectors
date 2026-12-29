@@ -5,7 +5,7 @@
 **Outcome.** An application can discover and use a supported broker through one
 typed client. A provider can implement a subset of capabilities without copying
 Alpaca, installing another exchange's SDK, or deploying a second service. Both
-existing backends keep their v1 contracts, private histories and deployment keys.
+existing backends keep their v1 contracts, account histories and deployment keys.
 Markets finishes with **zero connector HTTP contracts**.
 
 ## Release tracking
@@ -14,6 +14,52 @@ The implementation lands together in the first wheel. The checkboxes distinguish
 implementation work from independent release and environment checks. See
 [the adoption notes](../migration.md) for pinned consumers, order reservations
 and rollout limits. Protected Markets releases require the maintainers' review.
+
+### First rollout on 2026-12-29
+
+The [0.1.0 release](https://github.com/MainSequence-Markets/ms-markets-connectors/releases/tag/v0.1.0)
+contains the reviewed wheel and source archive. Both application locks use the
+same verified GitHub wheel. See the [installation command](../../README.md#install)
+for the SHA-256 digest. PyPI publication needs a trusted publisher for the
+`publish-to-pypi.yml` workflow and `pypi` environment. Do not remove the direct
+wheel source until the distribution is available and both locks can resolve it.
+
+| Component | Revision | Verification |
+| --- | --- | --- |
+| Shared package | `bbb1753` | 21 tests with Markets 6.6.0 and 6.6.3, Command Center 0.1.0 and Python 3.13. The report-only provider reads an account and imports fills idempotently. |
+| Alpaca backend | [62721fb](https://github.com/MainSequence-Markets/alpaca-backend/commit/62721fbe4439412a8ef8ba7ea94d1bd373722a1f) | 993 passed, 6 skipped. The installed provider wheel passed 57 focused tests. The API and Agent both reported 0.1.42. |
+| Binance backend | [e697094](https://github.com/MainSequence-Markets/binance-backend/commit/e6970945980ff0d4144268b6fe03a05eff565793) | 877 passed. The installed provider wheel passed 56 focused tests. The API and Agent both reported 0.1.39. |
+| Markets library | [bf54cc0](https://github.com/MainSequence-Markets/MainSequenceMarkets/commit/bf54cc0c7dfa6a79ea6990693345e181ad96e17a) | 2,049 passed, 53 skipped. Development includes #182, #183 and the HTTP package removal. Both providers passed against the 6.6.4 candidate wheel. |
+| Markets backend | [6769f25](https://github.com/MainSequence-Markets/ms-markets-backend/commit/6769f256a1ae5cd3b1895da5811dc1549b8c8147) | 658 tests passed on both the 6.6.3 lock and the 6.6.4 candidate. The development API reports 1.1.4. |
+
+All three migration Jobs succeeded. The two provider main branches target
+Production. Each completed nine deployment runs. The Markets backend development
+branch completed five. The Production Markets API stayed on 1.1.3. Both Markets
+environments reported 6.6.3, matching the two provider locks. The protected
+Markets main branches remain subject to review.
+
+The installed connector client read eight capabilities and the account and asset
+discovery responses from each deployed API. Each configuration identified its
+own Agent. Each live MCP catalog matched the 13-tool fixture, and all four skill
+digests matched the respective checkout. Both Agents completed a read-only
+request with a successful tool event and an HTTP 200 on the same trace in
+the corresponding API. Both replies agreed with their API's capability count.
+
+The Alpaca site passed 44 browser tests, four launch tests and checks against
+12 API projections and eight discovery contracts. The Binance site passed
+29 browser tests with simulated responses. Site builds resolve the `alpaca`
+and `binance` FastAPI resource keys. Both deployments published successfully.
+The platform admitted both site delegations. Configuration reads returned HTTP
+200 with the requesting site's exact CORS origin. The Binance site still references
+eight paths absent from both pre-migration and migrated API specifications.
+The browser suite alone cannot establish compatibility for currency assets,
+universes, signal jobs or portfolio capability discovery.
+
+The provider releases ran in parallel. Verification covered hosted reads,
+local doubles for account writes and order placement, and local browser
+fixtures. The isolated write, scheduled update, cross-worker persistence
+and staged observation checks below remain open. No live trades were sent.
+See [migration and rollback](../migration.md) before upgrading older consumers.
 
 ## Delivery sequence
 
@@ -98,9 +144,10 @@ the test suite.
 The MainSequence-Markets library maintainers own the repository and release.
 
 - [x] Create `MainSequence-Markets/ms-markets-connectors` in the same organization
-  as both backends. Configure organizational maintainers, access, licensing,
-  branch review and package publishing. Record the decision in the new project's
-  documentation and link back to ADR 0036. Keep one maintained implementation plan.
+  as both backends. Include licensing, a publishing workflow, ADR 0036 and one
+  implementation plan.
+- [ ] Confirm maintainers, branch review rules and trusted publishing with the
+  organization owners.
 - [x] Publish `ms-markets-connectors` with import name `ms_markets_connectors`.
   Use Python 3.13 for the initial compatibility matrix. Keep version ranges in
   package metadata, exact application environments in their lockfiles. Build
@@ -258,11 +305,10 @@ The MainSequenceMarkets team owns the removal. The ms-markets-backend team verif
   run API and image import checks, and deploy to an isolated environment first.
   Compare account registration, targets, allocation, ledger, series, deletion and
   error responses with the old release. The move itself requires no database DDL.
-- [ ] Confirm the Markets API reports the expected `ms_markets_version` on
-  `GET /health` before advancing a provider's Markets lock. Both providers compare
-  the deployed library release with the one in their own image. Verify the migration
-  Job and every schema gate. A Job that returns success because it skipped work is
-  insufficient evidence of an update.
+- [x] Confirm the Markets API reports the expected `ms_markets_version` on
+  `GET /health` and verify the migration Jobs for the deployed commits.
+- [ ] Exercise every hosted schema gate. A Job that returns success because it
+  skipped work is insufficient evidence of an update.
 
 **Exit.** A clean build of each provider works against the cleaned Markets wheel.
 The Markets backend runs without the connector package. Only the new package
@@ -405,11 +451,12 @@ message blocks release.
   sequential, require exact `DELETE <uid>` and verify caller scope. Never derive
   tools automatically from HTTP routes. No trading, key values, SQL, shell,
   deployment or weight-authoring operations enter the Agent catalog.
-- [ ] Verify the four business skills are still published from each provider's
-  single `.tau/skills/` directory. Preserve the requester-bound Agent, disabled
-  generic tools and each API's local workflow key. Exercise the actual site,
-  discovery, managed key request, account sync, Job status and one read-only
-  Agent conversation with its MCP tool receipt.
+- [x] Verify four business skills from each provider's single `.tau/skills/`
+  directory. Preserve the requester-bound Agent, disabled generic tools and
+  each API's workflow key. Check discovery, delegated site reads and one
+  read-only Agent conversation with its tool and API trace.
+- [ ] Exercise the managed key request, account sync and Job status through
+  the hosted sites with isolated accounts.
 
 **Exit.** Compare the complete supported surface against the baseline. Retire
 the sibling-checkout comparison as a CI requirement once released fixtures cover
@@ -442,8 +489,12 @@ provider default leaking into the other adapter.
 - [x] In each backend's locked development environment, run the focused replay
   and account sync tests, then the full offline suite. Keep live account tests
   disabled. Run the library's published conformance suite against an installed
-  wheel of each provider in CI. Check the lowest and current supported versions
+  wheel of each provider. Check the lowest and current supported versions
   of Markets and Command Center independently.
+- [x] Automate the separate provider wheel checks in CI. The
+  [matrix](../../.github/workflows/checks.yml) checks out each reviewed public
+  commit by SHA, builds both wheels and tests with the provider's lock. Advance
+  these pins when accepting a new provider baseline.
 
 ```sh
 .venv/bin/python -m pytest -q tests/test_execution.py tests/test_account_sync.py

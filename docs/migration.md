@@ -13,7 +13,11 @@ Install the new connector distribution before changing imports. Replace
 `from msm.api.http import AccountSyncOperation` with
 `from ms_markets_connectors.contracts.account_sync import AccountSyncOperation`.
 The two paths, request, result, deferred allocation, pending rebalance, action and operation
-are exported by that module. Import generic models directly from
+are exported by that module. In OpenAPI, follow the JSON response reference of
+`POST /v1/accounts/{account_uid}/actions/sync` and verify that it agrees with
+`GET /v1/operations/{operation_uid}`. The component name changed from
+`AccountSyncOperationResponse` to `AccountSyncOperation`. The two endpoints
+share a response model. Import generic models directly from
 `mainsequence_command_center`, errors from its `fastapi` module, and table
 impacts from `metatables`. Legacy tabular frames belong to the serving application.
 
@@ -48,15 +52,17 @@ with each provider. A refusal is an HTTP error. A failed operation is a pollable
    against a reviewed baseline. The packaged fixtures cover both initial providers.
    `testing.surface` can generate a new provider's own baseline.
 
-A broker statement importer can supply just a catalog and a history reader.
+A report-only adapter can supply a catalog, an account snapshot and fill history.
 
 ```python
 from ms_markets_connectors.providers import Provider
 
-def import_statement(catalog, reader, account_uid, insert_once):
-    adapter = Provider(catalog=catalog, history=reader)
-    assert adapter.capabilities() == ("catalog", "history")
-    return adapter.import_history(account_uid, insert_once=insert_once)
+def import_statement(report, account_uid, insert_once):
+    adapter = Provider(catalog=report, accounts=report, history=report)
+    assert adapter.capabilities() == ("catalog", "accounts", "history")
+    snapshot = adapter.accounts.snapshot(account_uid)
+    imported = adapter.import_history(account_uid, insert_once=insert_once)
+    return snapshot, imported
 ```
 
 The store must insert each pair of account and native fill ID at most once.
@@ -84,8 +90,8 @@ A stronger cross-version guarantee would require separate storage review.
 ## Rollout and rollback
 
 Both providers use the same release series, `>=0.1.0,<0.2`, with exact artifacts
-in their locks. The reference baseline uses Markets 6.6.0 for Alpaca and 6.6.3 for
-Binance. The Markets API stays on 6.6.3 while the 6.6.4 development changes are
+in their locks. Alpaca started on Markets 6.6.0 and Binance on 6.6.3. Both migrated provider
+locks select 6.6.3. The Markets API stays on 6.6.3 while the 6.6.4 development changes are
 under review. Test both applications against the candidate separately. Keep the
 Markets API at least as new as the Markets version selected by its calling Jobs.
 

@@ -7,9 +7,17 @@ The library runs inside the caller or provider process.
 
 ## Install
 
-Python 3.13 is supported. Applications can install the client with
-`pip install ms-markets-connectors`. A provider that serves FastAPI routes and
-runs analytical portfolios can install `ms-markets-connectors[fastapi,portfolios]`.
+Use Python 3.13. The first release is available as a
+[GitHub wheel](https://github.com/MainSequence-Markets/ms-markets-connectors/releases/tag/v0.1.0).
+Install the same artifact as the provider locks with this command.
+
+```sh
+python -m pip install "ms-markets-connectors @ https://github.com/MainSequence-Markets/ms-markets-connectors/releases/download/v0.1.0/ms_markets_connectors-0.1.0-py3-none-any.whl#sha256=266873afb5ea970a91489ace481e7d9c9bd67687344936046bc19c74de1bd8bb"
+```
+
+For FastAPI routes and analytical portfolios, use
+`ms-markets-connectors[fastapi,portfolios]` in place of the package name
+before `@`. The client needs neither extra.
 
 ## Read capabilities and sync an account
 

@@ -18,3 +18,41 @@ jobs:
       - run: uv pip install --no-deps --reinstall dist/*.whl
       - run: .venv/bin/python -m pytest -q
       - run: uvx --from twine twine check --strict dist/*
+
+  provider-wheels:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: alpaca
+            revision: 62721fbe4439412a8ef8ba7ea94d1bd373722a1f
+          - provider: binance
+            revision: e6970945980ff0d4144268b6fe03a05eff565793
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: MainSequence-Markets/${{ matrix.provider }}-backend
+          ref: ${{ matrix.revision }}
+          path: provider
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - run: python -m pip install uv==0.13.4
+      - run: uv build --wheel
+      - name: Install the provider wheel and replace its locked connector with the candidate
+        working-directory: provider
+        run: |
+          uv sync --locked --no-install-project
+          uv build --wheel
+          uv pip install --no-deps --reinstall dist/*.whl ../dist/*.whl
+          uv pip check
+      - name: Check HTTP, CLI, MCP, account sync and order replay with local doubles
+        working-directory: provider
+        run: |
+          .venv/bin/python -I -m pytest -q -o pythonpath= \
+            tests/test_connector_contract.py tests/test_account_sync.py tests/test_execution.py

@@ -25,14 +25,20 @@ class Report:
     def resolve(self, identifiers):
         return {key: Instrument(key, "native:" + key, unit="units") for key in identifiers}
 
+    def snapshot(self, account_uid):
+        return {"account_uid": account_uid, "positions": [{"identifier": "item", "quantity": 1}]}
+
     def fills(self, account_uid):
         yield {"account_uid": account_uid, "fill_id": "F1", "identifier": "item"}
 
 
 def test_report_only_provider():
     report = Report()
-    provider = Provider(catalog=report, history=report)
-    assert provider.capabilities() == ("catalog", "history")
+    provider = Provider(catalog=report, accounts=report, history=report)
+    assert provider.capabilities() == ("catalog", "accounts", "history")
+    snapshot = provider.accounts.snapshot("one")
+    assert snapshot["account_uid"] == "one"
+    assert snapshot["positions"] == [{"identifier": "item", "quantity": 1}]
     assert provider.catalog.resolve(["item"])["item"].trading_identifier is None
     assert provider.execution is provider.prices is provider.portfolios is None
     seen = set()
