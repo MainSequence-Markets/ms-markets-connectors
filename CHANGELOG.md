@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Remove the upper limit on `ms-markets`. The package needs `ms-markets>=6.6.0`.
+
 ## [0.1.1] - 2026-12-29
 
 - Publish development builds on pushes to `development` and stable builds on merges to `main`.

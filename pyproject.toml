@@ -12,14 +12,14 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.14"
 authors = [{name="Main Sequence GmbH"}]
 dependencies = [
-  "ms-markets>=6.6.0,<7",
+  "ms-markets>=6.6.0",
   "mainsequence-command-center>=0.1.0,<0.2",
   "pydantic>=2.12.2,<3",
 ]
 
 [project.optional-dependencies]
 fastapi = ["mainsequence-command-center[fastapi]>=0.1.0,<0.2", "fastapi>=0.135,<1"]
-portfolios = ["ms-markets[portfolios]>=6.6.0,<7", "empyrical-reloaded>=0.5.12", "numpy>=2", "pandas>=2"]
+portfolios = ["ms-markets[portfolios]>=6.6.0", "empyrical-reloaded>=0.5.12", "numpy>=2", "pandas>=2"]
 testing = ["pytest>=8", "httpx>=0.28"]
 
 [project.urls]
