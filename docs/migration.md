@@ -71,17 +71,29 @@ There is no trading, bar, portfolio or Agent registration in that example.
 
 ## Where tests belong
 
-Test shared behavior here using the public connector functions and local Markets
-doubles. Examples include how weights are normalized, how an account owner is
-represented, and how the client handles partial failures in a batch.
+Use three levels of verification.
 
-In each provider, test the choices the provider makes and the paths through its
-application. For example, the shared performance suite checks the math for a
-supplied annualization factor. The provider tests verify that equity portfolios
-use 252 and crypto portfolios use 365. The provider also exercises its HTTP
-routes, CLI, authenticated MCP catalog, venue adapter and persistence. Use
-`testing.assert_surface` for the reviewed tool names and keep permission and
-credential tests against the actual API.
+| Scope | Location | Example |
+| --- | --- | --- |
+| Connector library | `tests/` | Run scheduling, failure handling and the performance calculation once using local doubles. |
+| Behavior required of both adapters | `conformance/` | Exercise the same authenticated API, MCP, CLI, account sync and portfolio checks on each installed provider. |
+| Exchange or deployment choice | Provider repository | Verify credentials, exchange orders, table migrations, deployment files and the selected annualization factor. |
+
+From a provider checkout, run the common suite in its environment with a sibling
+library checkout. Each process must have one provider installed. The tests use
+the provider's Agent card and skill directory, a local identity server and
+in-memory Markets and venue responses.
+
+```sh
+.venv/bin/python -I -m pytest -q -o pythonpath= ../ms-markets-connectors/conformance
+```
+
+The provider wheel matrix installs the candidate library over each provider's
+locked version. The ordinary library test command needs neither provider.
+The conformance suite ships in the source distribution only. A new provider
+adds its package and profile to the test adapter and a pinned revision to the
+matrix. Keep new shared assertions in a single test and pass venue-specific
+expectations through the adapter.
 
 ## Execution and recovery
 

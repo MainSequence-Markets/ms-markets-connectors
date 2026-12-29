@@ -38,7 +38,7 @@ packages = ["src/ms_markets_connectors"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-  "/src/ms_markets_connectors", "/scripts", "/tests", "/docs",
+  "/src/ms_markets_connectors", "/scripts", "/tests", "/conformance", "/docs",
   "/mkdocs.yml", "/README.md", "/LICENSE", "/CHANGELOG.md", "/pyproject.toml",
 ]
 
@@ -46,3 +46,6 @@ include = [
 line-length = 100
 [tool.ruff.lint]
 extend-select = ["I"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
