@@ -39,6 +39,20 @@ submodules, and generic HTTP errors from `mainsequence_command_center.fastapi`.
 
 ## Client and acceptance tests
 
+For deployment, build a concrete application from trusted environment settings
+in the host entry point. Keep network work out of imports. Install safe
+validation and dependency error handlers. Strip invalid input values and
+exception text from responses and logs. Emit structured action, operation ID,
+duration, status and trace context. Test missing dependencies and readiness
+with timeouts. Never silently substitute fixture data.
+
+Exercise the real SDK middleware with both direct and hosted identities.
+Include a caller acting for another requester and a denied cross-owner lookup.
+Trust gateway delegation only through an explicit allowlist. Recheck durable
+bindings on revocation. Keep health, discovery and operations within the
+intended authorization boundary. Verify the installed wheel and startup with
+[the operations skill](../ms-connectors-operate-provider/SKILL.md).
+
 Use `ConnectorClient` with a caller-owned authenticated session bound to the API.
 In tests, mock the SDK's local identity lookup for synthetic callers, keep the
 middleware active, and replace broker and Markets I/O with doubles. For Starlette
@@ -78,3 +92,11 @@ For a new provider with these interfaces, compare
 reviewed baseline. The packaged `assert_surface` fixtures cover only the original
 two providers. For HTTP alone compare OpenAPI methods and paths directly. Also
 verify response schemas and behavior, which the surface snapshot cannot prove.
+
+For any installed reader import `assert_reader_surface` and
+`assert_reader_readback` from `ms_markets_connectors.testing.reader`.
+Pass the app and an explicit `additional={("GET", "/v1/...")}` allowlist to
+the first. After a successful capture, call the second with the owner,
+different owner and anonymous TestClients and the returned operation model.
+It only issues GETs. Count venue reads to prove retrieval is side-effect free.
+The helpers work without a provider name, CLI, Agent or sibling checkout.

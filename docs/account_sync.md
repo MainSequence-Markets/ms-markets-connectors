@@ -63,3 +63,12 @@ not break its callers.
 A connector that queues syncs in one process can keep them in an
 `InMemoryOperationStore[AccountSyncRequest, AccountSyncResult]`; the route
 returns the stored operation as an `AccountSyncOperation`.
+
+## Closing an account's last position
+
+A complete report with no positions and zero cash can publish a dated holdings
+set with no rows. Its UID identifies the observation, including on an identical
+replay. A null UID means no publication. Cash alone is still a position.
+Use the [flat holdings workflow](migration.md#publish-and-read-flat-holdings)
+for registration and later captures. A published empty set follows the same
+target and allocation rules as any other published set.

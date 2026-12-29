@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ms_markets_connectors.providers.identity import Venue
+from ms_markets_connectors.services.holdings import validate_report
 from ms_markets_connectors.services.markets import all_together, read_in_batches
 from ms_markets_connectors.services.ownership import AccountOwner
 
@@ -57,6 +58,7 @@ class RegisterAccountPorts:
     existing_registration: Callable[..., Any]
     written_registration: Callable[..., Any]
     claimed_account_in_use: Callable[..., Any]
+    publish_flat: Callable[[uuid.UUID | str, dt.datetime], uuid.UUID] | None = None
 
 
 def register_account(
@@ -82,7 +84,9 @@ def register_account(
     snapshot = ports.read_account(trading_client)
     account_model = snapshot.account
 
-    when = snapshot_time or dt.datetime.now(dt.UTC).replace(microsecond=0)
+    if ports.publish_flat is not None:
+        validate_report(snapshot)
+    when = snapshot_time or dt.datetime.now(dt.UTC)
     unique_identifier = ports.build_account_unique_identifier(
         account_number=str(getattr(account_model, "account_number", "")), is_paper=paper
     )
@@ -113,6 +117,7 @@ def register_account(
         register=ports.register_account_holdings,
         upsert_empty=Account.upsert,
         observed_at=when,
+        publish_flat=ports.publish_flat,
     )
 
     values = _listing_values(account)

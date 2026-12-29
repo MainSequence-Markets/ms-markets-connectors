@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ms_markets_connectors.providers.identity import Venue
+from ms_markets_connectors.services.holdings import validate_report
 from ms_markets_connectors.services.markets import batches, read_all_pages
 
 HOLDINGS_SNAPSHOTS_PER_READ = 50
@@ -65,8 +66,7 @@ class AccountRegistrationConflictError(ValueError):
 
     @classmethod
     def from_markets(cls, exc: Exception) -> AccountRegistrationConflictError:
-        # ms-markets ADR 0051: "Existing assets keep their asset_type; ...". With ``overwrite``
-        # a registration's holdings never conflict, so this is the conflict expected here.
+        # A conflicting observation also yields 409 when overwrite is disabled.
         asset_type = "asset_type" in str(exc)
         return cls(cls.ASSET_TYPE_MESSAGE if asset_type else cls.MESSAGE)
 
@@ -148,13 +148,14 @@ def register_account_holdings(
     ensure_trading_calendars: Callable[..., Any],
     write_asset_details: Callable[..., Any],
     register_account: Callable[..., Any],
+    overwrite: bool = True,
 ) -> Any:
     """Register the account and its holdings snapshot in one Markets call.
 
     ``account`` is ms-markets' registration account: ``unique_identifier`` and ``account_name``,
     plus the flags to set. Markets creates the held assets it does not know and the cash currency
-    asset, writes their snapshots and the holdings, and replaces a snapshot at the same
-    ``holdings_date``, as a holdings publish always did; a repeat with the same holdings writes
+    asset and writes their snapshots and holdings. Use overwrite=False with flat
+    publication to reject a conflict at the same time. Identical replays write
     nothing. Then this project's details row is written for each new held asset. The trading
     calendars are checked only when a new asset names one. A Markets conflict (409) raises
     ``AccountRegistrationConflictError``. Returns ms-markets' ``AccountRegistrationResponse``.
@@ -170,7 +171,7 @@ def register_account_holdings(
                 "assets": [account_registration_asset(record) for record in holdings.assets],
                 "cash_currency": holdings.cash_currency,
                 "holdings_date": holdings_date,
-                "overwrite": True,
+                "overwrite": overwrite,
                 "positions": holdings.positions,
             }
         )
@@ -271,14 +272,23 @@ def _rows_of_sets(
     account = str(account_uid)
     wanted = {str(holdings_set.uid) for holdings_set in holdings_sets}
     dates = [holdings_set.time_index for holdings_set in holdings_sets]
-    snapshots = [
-        snapshot
-        for batch in batches(dates, HOLDINGS_SNAPSHOTS_PER_READ)
-        for snapshot in AccountHoldingsSnapshots.get_many(
+    snapshots = []
+    for batch in batches(dates, HOLDINGS_SNAPSHOTS_PER_READ):
+        result = AccountHoldingsSnapshots.get_many(
             account_uid=account, holdings_dates=batch, limit=len(batch)
         )
-        or []
-    ]
+        if result is None:
+            raise ValueError("Markets account unavailable.")
+        snapshots.extend(result)
+    # Markets omits dates without position rows. Only a selected, connector-owned
+    # header can establish an empty set. Never substitute an earlier position.
+    returned = {str(item.get("holdings_set_uid")) for item in snapshots if item.get("holdings")}
+    if any(
+        getattr(header, "source_storage_table_uid", None) is not None
+        and str(header.uid) not in returned
+        for header in holdings_sets
+    ):
+        raise ValueError("Missing holdings from an external storage table.")
     return [
         row
         for snapshot in snapshots
@@ -437,14 +447,18 @@ def capture_account_holdings(
     provider_resolve_account_registration_holdings: Callable[..., Any],
     provider_register_account_holdings: Callable[..., Any],
     venue: Venue,
+    publish_flat: Callable[[uuid.UUID | str, dt.datetime], uuid.UUID] | None = None,
 ) -> AccountHoldingsCaptureResult:
     """Publish a complete snapshot of the account's current provider holdings.
 
     Sync work only: one read of the registration (none when the caller passes the one it read),
     the provider reads, and one ``registerAccount`` call at the new ``holdings_date`` that leaves the
     account as it is and creates only the held assets this project does not describe yet. Assets it
-    already describes are neither registered again nor given a new snapshot. An account that holds
-    nothing, not even cash, publishes no snapshot.
+    already describes are neither registered again nor given a new snapshot.
+
+    For a complete account report with create-only writes, pass
+    ``services.holdings.publish_flat`` to record an empty set when there are no
+    holdings, including cash. Without this opt-in, an empty capture stays local.
     """
     start_markets_engine(models=account_runtime_models())
     if registration is None:
@@ -458,7 +472,9 @@ def capture_account_holdings(
         raise ValueError(
             f"The stored keys resolve to a different {venue.title} account than the registered row."
         )
-    when = snapshot_time or dt.datetime.now(dt.UTC).replace(microsecond=0)
+    if publish_flat is not None:
+        validate_report(snapshot)
+    when = snapshot_time or dt.datetime.now(dt.UTC)
     equity = _reported_equity(snapshot.account)
     holdings = provider_resolve_account_registration_holdings(
         trading_client=active_client,
@@ -466,9 +482,12 @@ def capture_account_holdings(
         cash=getattr(snapshot.account, "cash", None),
     )
     if not holdings.positions:
+        empty_uid = None
+        if publish_flat is not None:
+            empty_uid = str(uuid.UUID(str(publish_flat(account_uid, when))))
         return AccountHoldingsCaptureResult(
             account_uid=str(account_uid),
-            holdings_set_uid=None,
+            holdings_set_uid=empty_uid,
             time_index=when,
             holdings_rows=0,
             equity=equity,
@@ -545,7 +564,7 @@ def list_account_holdings(
     page = rows[offset : offset + limit]
 
     identifiers = list(dict.fromkeys(str(row["asset_identifier"]) for row in page))
-    assets_by_identifier = assets_by_unique_identifiers(identifiers)
+    assets_by_identifier = assets_by_unique_identifiers(identifiers) if identifiers else {}
     for row in page:
         identifier = str(row["asset_identifier"])
         asset = assets_by_identifier.get(identifier)

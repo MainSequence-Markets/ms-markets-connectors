@@ -7,7 +7,8 @@ description: Implement or debug a provider's OHLCV bars with ms-markets-connecto
 
 Start with the provider's [instrument catalog](../ms-connectors-build-provider/SKILL.md).
 Read [bars.py](references/bars.py) for an offline example of scope changes,
-rebuilding a reader from a configuration UID, final bars and duplicate detection.
+rebuilding a reader from a configuration UID, final bars and SQLite rollback
+on a gap or conflicting replay.
 The example uses a one-hour, always open feed. Choose the actual venue's sessions
 and cadence in your implementation.
 
@@ -41,7 +42,9 @@ and bind it as `Provider(prices=..., catalog=...)` alongside existing ports.
    a close before it occurred.
 2. Validate returned symbol, interval, finite prices, OHLC ordering, volume
    and coverage. Page within venue limits. Stop if pagination cannot progress.
-   Describe gaps using the trading calendar, including short sessions.
+   Count distinct aligned closes in each asset's required window. Describe
+   gaps using the trading calendar, including short sessions. For sparse feeds
+   define what an interval without trades means before rejecting missing bars.
 3. Partition by feed and profile. Within one profile persist one row per
    `(time_index, asset_identifier)` with an atomic unique key. An identical
    replay writes nothing. Reject conflicting duplicates or apply the provider's
@@ -54,6 +57,17 @@ and bind it as `Provider(prices=..., catalog=...)` alongside existing ports.
    dependencies from storage in each process.
 
 ## Schedule and verify
+
+For hosted data, follow `ms_markets/assets/asset_indexed_updaters` and
+`metatables/metatables-time-index-table-updates` under `.agents/skills/`.
+Store the provider's table and profile separately from mutable membership.
+Run the installed Markets `node_arguments` and MetaTables `rebuild_updater`
+path in a fresh worker. Verify the class, table and update hash survive.
+Read dependencies from their tables. Compare dated membership before, during
+and after an exit. Enforce per-asset watermarks and a bounded correction window.
+Handle a venue retention gap explicitly. A current holdings backfill cannot
+establish historical membership. Verify an accepted Job by reading its run
+and persisted rows using [the operations guide](../ms-connectors-operate-provider/SKILL.md).
 
 Declare hosted Jobs and schedules in the provider workflow. Filter paused
 configurations and deduplicate selected UUIDs before calling

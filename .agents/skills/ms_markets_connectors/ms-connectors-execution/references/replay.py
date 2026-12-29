@@ -1,6 +1,7 @@
 """One simulated order. The in-memory double is for a single process only."""
 
 from dataclasses import dataclass, replace
+from math import isfinite
 from types import SimpleNamespace
 from uuid import uuid4
 
@@ -61,13 +62,17 @@ class FakeVenue:
 
 
 def translate(prior, remote):
-    if remote.time_in_force != prior.time_in_force:
-        raise ValueError("Changed terms")
+    if (
+        not remote.id
+        or remote.time_in_force != prior.time_in_force
+        or remote.filled not in (0, prior.quantity)
+    ):
+        raise ValueError("Invalid simulated receipt")
     return replace(
         prior,
         broker_order_id=remote.id,
-        status="filled",
-        terminal=True,
+        status="filled" if remote.filled else "accepted",
+        terminal=bool(remote.filled),
         filled_quantity=remote.filled,
     )
 
@@ -75,6 +80,14 @@ def translate(prior, remote):
 def simulate(account, batch, request, venue: FakeVenue, ledger):
     # The test caller has already authorized the account. The ledger models
     # a single-leg batch. Real services need a durable, exclusive reservation.
+    if (
+        not batch
+        or not request.client_order_id
+        or not isfinite(request.quantity)
+        or request.quantity <= 0
+        or request != Record(request.client_order_id, request.order_uid, quantity=request.quantity)
+    ):
+        raise ValueError("Expected a fresh buy request for the demo instrument")
     key = account, request.client_order_id
     legs = [
         row for (uid, _), (manager, row) in ledger.items() if uid == account and manager == batch
@@ -95,7 +108,10 @@ def simulate(account, batch, request, venue: FakeVenue, ledger):
                 )
             ],
         )
-        result = reconcile(request, prior, venue.lookup(*key), translate=translate)
+        remote = venue.lookup(*key)
+        # In a database, lock and re-read this claim after the lookup.
+        _, latest = ledger[key]
+        result = reconcile(request, latest, remote, translate=translate)
         if result is None:
             raise ValueError("Retry requires review")
         ledger[key] = (batch, result)
@@ -133,6 +149,8 @@ if __name__ == "__main__":
     venue.visible = True
     filled = simulate(account, "one", order, venue, ledger)
     assert filled.terminal and filled.filled_quantity == order.quantity
+    venue.sent[account, "first"].filled = 0  # Late, stale acceptance.
+    assert simulate(account, "one", order, venue, ledger) == filled
     venue.visible = False
     assert simulate(account, "one", order, venue, ledger) == filled
     assert venue.submissions == 1

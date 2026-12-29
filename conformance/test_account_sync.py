@@ -344,6 +344,22 @@ def test_a_sync_waiting_for_a_first_rebalance_succeeds_with_its_allocation_defer
     assert again.json() == response.json()
 
 
+@pytest.mark.parametrize("sized", [None, SIZED])
+def test_verified_flat_sync_records_uid_and_respects_target_policy(client, rows, sized):
+    steps = {}
+    captured = {**CAPTURED, "holdings_rows": 0, "equity": 0.0}
+    response, _ = _sync(client, captured=captured, sized=sized, steps=steps)
+    op = AccountSyncOperationResponse.model_validate(response.json())
+    assert op.status == "succeeded"
+    assert op.result.holdings_set_uid == HOLDINGS_SET_UID and op.result.holdings_rows == 0
+    assert steps["size"].call_args.kwargs["equity"] == 0
+    if sized is None:
+        steps["allocate"].assert_not_called()
+    else:
+        steps["allocate"].assert_called_once_with(ACCOUNT_UID, sized)
+    assert client.get(f"/v1/operations/{op.operation_uid}").json() == response.json()
+
+
 def test_a_capture_that_published_no_snapshot_allocates_nothing(client, rows) -> None:
     steps: dict[str, Any] = {}
     empty = {**CAPTURED, "holdings_set_uid": None, "holdings_rows": 0}

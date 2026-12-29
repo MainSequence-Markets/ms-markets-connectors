@@ -10,6 +10,17 @@ All short module paths below start at `ms_markets_connectors`.
 
 ## Registration and ownership
 
+Follow [the runtime](../ms-connectors-markets-runtime/SKILL.md) and
+[registration](../ms-connectors-register-assets/SKILL.md) for a deployed reader.
+Persist the verified owner pair, canonical account UID, source, environment
+and external identifier in one durable binding. Only an authorized enrollment
+policy can establish it. Knowing an address alone grants no permission.
+Reject remapping on replay. Revoke explicitly, preflight dependencies before
+deletion and check access on operation readback after revocation. Test restart
+without injecting an account map. For secret-backed readers protect credentials
+at rest, rotate only after checking the same external identity, and test removal.
+Keep trading secrets out of address-only services.
+
 1. Keep the provider's registration separate from Markets' account. Record the
    verified `services.ownership.AccountOwner` pair using `column_values()`.
    Use `AccountOwner.main_sequence_user(uid)` for a direct user. Only a trusted
@@ -65,6 +76,29 @@ Open connections inside callbacks, never share a thread-bound database handle.
   to record the measured steps. Pass the original times and skip reasons through.
 
 ## Prove the transitions
+
+Before calling Markets stage the exact normalized request. Check the returned
+account, observation time, holdings set and positions. Distinguish initial
+account provisioning via `upsert_empty` from publishing a later close.
+For a [published flat set](../ms-connectors-register-assets/SKILL.md) persist
+the new UID with `holdings_rows=0`. Reserve a null UID for no publication.
+When using `services.account_holdings.capture_account_holdings`, opt in with
+`publish_flat=services.holdings.publish_flat` only after validating the full
+report under the account claim. Pass the same publisher on
+RegisterAccountPorts for initial registration. Use overwrite=False on
+nonempty publications so a concurrent write cannot change a closed set.
+The default retains local-only empty captures.
+Never turn an unavailable report into a close. A read-only provider skips
+allocation even when a verified set exists. A workflow with targets should
+exercise sizing on the flat set under its own policy.
+
+On replay require the same UID. For older local-only results, require a
+fresh venue observation before claiming a published state. When a terminal
+write fails, reconcile by operation UID and saved request.
+Simulate a crash after a fill and after publication.
+Verify that recovery uses stored evidence once and never repeats a capture.
+Exercise the installed `ms_markets/accounts/target_sizing` workflow only when
+targets are supported.
 
 | Condition | Expected outcome |
 | --- | --- |

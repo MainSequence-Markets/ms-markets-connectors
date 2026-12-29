@@ -20,7 +20,7 @@ actions out of Agent tools. Test without keys, signing or external calls.
 Implement `ms_markets_connectors.providers.ExecutionVenue` for lookup, submit
 and cancel. Resolve by the registered account UID and client order ID. Separate
 native trading symbols from price identifiers. Keep historical fill imports
-independent. `contracts.orders.OrderBatchSubmitRequest` accepts only positive
+independent. `ms_markets_connectors.contracts.orders.OrderBatchSubmitRequest` accepts only positive
 market/day legs. If the venue lacks these semantics, refuse them or design a
 separate reviewed contract. Never translate them silently into another order type.
 
@@ -48,7 +48,19 @@ The functions below live in `ms_markets_connectors.services.execution`.
    serialize competing workers. Do not enable concurrent submission without
    a durable exclusive claim. Never use a new batch ID to bypass a reservation.
 
-## Reconcile a retry
+## Persist and verify venue-specific evidence
+
+On the Markets backend, bind the claimed manager and immutable order rows to
+the provider's authorized ledger. Use `msm.api.execution.OrderManager.create_batch`
+and verify the returned rows before sending. Write state, events and trades
+to the provider's own tables through `msm.time_index.execution.write_execution`.
+Check per-item refusals. Persist a reversible association to any venue-native
+client ID. Reconcile partial and multiple fills, a cancel racing a fill,
+mixed leg results, and a failed post-fill holdings capture separately.
+Never use an order retry to repair a failed holdings capture. A read-only
+provider has no order submission path, signing configuration or order tools.
+
+## Recover after submission
 
 Use `reconcile(requested, prior, remote, translate=...)`. The remote adapter
 must provide the **original** quantity as `qty` and map the venue's ID,
@@ -65,9 +77,14 @@ fields for the venue. Treat a lookup failure separately from an absent result.
 | No matching record | `None` alone grants no permission. Require fresh exclusive ownership. A prior definitive rejection can also yield `None` and needs explicit provider retry policy. |
 
 A timeout after sending leaves delivery uncertain. Query again without
-resubmission. Record state changes and fills through the provider's private
-execution tables. Deduplicate fills by the stable venue identity and account.
-Use `batch_status` and `new_fills` for reporting and post-fill capture decisions.
+resubmission. After a response, open a write transaction and read the reservation
+and latest ledger state again. Another worker may have recorded a newer fill
+while this lookup was in flight. Reconcile against that row, then commit the
+state change and fill records together. Deduplicate fills by stable venue
+identity and account. Use `batch_status` and `new_fills` for reporting and
+post-fill capture decisions. The latter uses a tolerance. Persist actual fills
+at venue precision independently of that flag.
+
 Test replay after restarting the store, changed terms, partial reservation,
 lost acknowledgement, stale lookup and a second worker. Assert the venue's
-submit count, not just the final status.
+submit count as well as the final status.

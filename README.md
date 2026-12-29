@@ -24,25 +24,30 @@ From your provider repository, use the command installed with the library.
 Preview first to see the installed version, the previous pin and the destination.
 
 ```sh
-ms-markets-connectors skills sync --path . --dry-run --json
-ms-markets-connectors skills sync --path .
+ms-markets-connectors onboard --path . --dry-run --json
+ms-markets-connectors onboard --path .
 ```
 
-The command replaces `.agents/skills/ms_markets_connectors/` with the packaged
-skills and examples. Keep local edits outside this directory. Rerun after
-upgrading the library. Importing the package never installs skills.
+The command refreshes four managed directories in `.agents/skills/` from the
+running environment. They are `mainsequence`, `ms_markets`, `metatables` and
+`ms_markets_connectors`. Keep local edits outside them. To refresh just this
+library, run `ms-markets-connectors skills sync --path .`. Both commands work
+offline. Importing the package never installs skills.
 
 Start with `ms-connectors-build-provider` for a statement reader, then use
 `ms-connectors-account-sync` for durable snapshots and `ms-connectors-expose-provider`
 for an authenticated API. Add only the capabilities your provider supports.
 
+- `ms-connectors-markets-runtime` covers storage, schema checks and interrupted publication.
+- `ms-connectors-register-assets` covers instrument terms and signed holdings.
+- `ms-connectors-operate-provider` covers release workflows, readiness and recovery.
 - `ms-connectors-market-data` covers final candles, changing membership and replay.
 - `ms-connectors-portfolios` covers account-owned signals, scheduled runs and retirement.
 - `ms-connectors-execution` covers order reservations and recovery after a lost
   acknowledgement using a simulated venue.
 
 The [provider guide](docs/migration.md#developer-skills) includes prompts and
-commands to exercise all six examples offline.
+commands to exercise all nine skills offline.
 
 ## Read capabilities and sync an account
 
