@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-30
+
+- Accept the assigned account UID on completed registration requests. Preserve explicit
+  account capabilities and address-only accounts in the Python client.
+- Describe repeated holdings filters as an array in the exported OpenAPI document.
+
 - Add optional managed-account contracts, lifecycle flags, release family and
   environment metadata to the shared account explorer schema.
 

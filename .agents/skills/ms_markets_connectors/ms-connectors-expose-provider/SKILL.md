@@ -21,7 +21,11 @@ submodules, and generic HTTP errors from `mainsequence_command_center.fastapi`.
   once. Reuse an existing installation. Obtain the verified requester when present,
   otherwise the caller, through `mainsequence.client.User`. Apply the provider's
   access policy. Never derive an owner from body fields or unverified headers.
-- Return `contracts.resources.CapabilityCatalogResponse` from
+- For account explorers return `contracts.explorer.ExplorerCatalog` with explicit
+  `AccountCapabilities` for the current release. Enable key requests and bulk
+  actions only where implemented. Validate the OpenAPI document and actual
+  account and holdings pages with the TypeScript companion.
+- Other connectors can return `contracts.resources.CapabilityCatalogResponse` from
   `GET /v1/project-state/capabilities`. Derive features from the same summaries.
   Use `partial` for limited behavior. `Provider.capabilities()` is not this response.
   A capability flag grants no access. For collections use `fastapi.resources`

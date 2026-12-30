@@ -44,9 +44,9 @@ jobs:
       matrix:
         include:
           - provider: alpaca
-            revision: 2e8452003f499a89da99678a0b4a2f173d5149d3
+            revision: 72751d49840e70e961773f7330c65a993187f9f9
           - provider: binance
-            revision: 55ddff189e70d9c8f6021fbb36004725ddb49026
+            revision: 433dbc7590a0b46c590dac713071efdc09fb8702
     steps:
       - uses: actions/checkout@v7
         with:

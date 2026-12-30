@@ -1,6 +1,6 @@
 """Optional managed-account HTTP contracts. Owners are derived from request identity."""
 
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     AwareDatetime,
@@ -75,7 +75,11 @@ class AccountKeyRequest(BaseModel):
 
     @model_validator(mode="after")
     def check_target(self):
-        if bool(self.account_uid) != (self.action == "rotate"):
+        # Registration has no target until the provider records the new account.
+        needs_account = self.action == "rotate" or self.status == "completed"
+        if needs_account and not (self.account_uid or "").strip():
+            raise ValueError("Missing account for key request.")
+        if not needs_account and self.account_uid is not None:
             raise ValueError("Unexpected account for key request.")
         return self
 
@@ -108,3 +112,4 @@ class AccountDeleted(BaseModel):
     kept_portfolio_uids: list[str]
     deleted_signal_uids: list[str]
     kept_signal_uids: list[str]
+    markets: dict[str, Any] | None = None

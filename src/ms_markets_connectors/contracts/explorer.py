@@ -205,7 +205,15 @@ def explorer_openapi() -> dict[str, Any]:
             if name == "accounts":
                 fields.update(search="string", is_paper="boolean", active="boolean")
             else:
-                fields.update(asset_identifier="string")
+                operation["parameters"].append(
+                    {
+                        "name": "asset_identifier",
+                        "in": "query",
+                        "style": "form",
+                        "explode": True,
+                        "schema": {"type": "array", "items": {"type": "string"}},
+                    }
+                )
             operation["parameters"].extend(
                 {"name": key, "in": "query", "schema": {"type": kind}}
                 for key, kind in fields.items()

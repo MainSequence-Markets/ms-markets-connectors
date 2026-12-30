@@ -41,6 +41,10 @@ request and enforce any blockers on the server even after a successful review.
 `AddressRegistration` validates an example EVM address input. It cannot confer
 access or establish ownership.
 
+Send one `asset_identifier` query parameter for each selected asset. A pending
+registration key request has no account UID. Completion attaches the newly
+registered account UID. A rotation carries its existing UID throughout.
+
 A successful sync with zero rows and a holdings set UID is a published flat
 snapshot. A null UID carries no evidence of publication. Both sync and
 operation lookup use the existing `AccountSyncOperation` model.

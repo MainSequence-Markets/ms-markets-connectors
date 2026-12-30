@@ -77,6 +77,11 @@ def test_export_resolves_references_and_keeps_bodyless_sync():
     schema = explorer_openapi()
     assert schema == json.loads(json.dumps(schema))
     paths = schema["paths"]
+    for suffix in ("", "/latest"):
+        params = paths["/v1/accounts/{account_uid}/holdings" + suffix]["get"]["parameters"]
+        asset = next(item for item in params if item["name"] == "asset_identifier")
+        assert asset["schema"] == {"type": "array", "items": {"type": "string"}}
+        assert asset["style"] == "form" and asset["explode"]
     sync = paths["/v1/accounts/{account_uid}/actions/sync"]["post"]
     assert "requestBody" not in sync
     lookup = paths["/v1/operations/{operation_uid}"]["get"]

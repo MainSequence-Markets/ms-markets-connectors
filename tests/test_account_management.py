@@ -49,7 +49,7 @@ def test_partial_patch_keeps_false_and_does_not_send_other_fields():
     assert AccountPatch.model_validate({"credentials": KEYS, "key_request_uid": "request"})
 
 
-def test_rotation_has_an_account_and_registration_does_not():
+def test_registration_gets_its_account_on_completion_and_rotation_always_has_one():
     data = {
         "uid": "request",
         "action": "register",
@@ -62,8 +62,15 @@ def test_rotation_has_an_account_and_registration_does_not():
         "expires_at": "2026-01-01T11:00:00Z",
     }
     assert AccountKeyRequest.model_validate(data)
+    completed = data | {"status": "completed", "completed_at": "2026-01-01T10:15:00Z"}
+    assert AccountKeyRequest.model_validate(completed | {"account_uid": "new"}).account_uid == "new"
+    with pytest.raises(ValidationError):
+        AccountKeyRequest.model_validate(completed)
     for patch in (
         {"account_uid": "x"},
+        {"account_uid": ""},
+        {"account_uid": "x", "status": "cancelled"},
+        {"action": "rotate", "account_uid": " "},
         {"action": "rotate"},
         {"api_key": "unexpected"},
         {"expires_at": "2026-01-01T11:00:00"},
