@@ -11,12 +11,13 @@ from mainsequence_command_center import BulkActionPreflightResponse
 from pydantic import BaseModel, ValidationError
 
 from ..contracts.account_sync import ACCOUNT_SYNC_PATH, OPERATION_PATH, AccountSyncOperation
+from ..contracts.explorer import AccountRecord, ExplorerCatalog
 from ..contracts.orders import OrderBatchSubmitRequest
 from ..contracts.resources import (
     AccountResponse,
+    AddressAccountResponse,
     BarConfigurationResponse,
     BarConfigurationUpdateAcceptedResponse,
-    CapabilityCatalogResponse,
     JobRunStatusResponse,
     OrderBatchActionRequest,
     OrderBatchResponse,
@@ -115,8 +116,8 @@ class ConnectorClient:
         except (ValidationError, ValueError, TypeError):
             raise InvalidResponse("The connector returned a malformed response.") from None
 
-    def capabilities(self) -> CapabilityCatalogResponse:
-        return self._send(CapabilityCatalogResponse, "/v1/project-state/capabilities")
+    def capabilities(self) -> ExplorerCatalog:
+        return self._send(ExplorerCatalog, "/v1/project-state/capabilities")
 
     def sync_account(self, account_uid: str | UUID) -> AccountSyncOperation:
         uid = _uid(account_uid)
@@ -190,8 +191,8 @@ class ConnectorClient:
     def accounts(self, **filters) -> ResourceCollection:
         return self._send(ResourceCollection, "/v1/accounts", params=filters)
 
-    def account(self, uid: str | UUID) -> AccountResponse:
-        account = self._send(AccountResponse, f"/v1/accounts/{_uid(uid)}")
+    def account(self, uid: str | UUID) -> AccountResponse | AddressAccountResponse:
+        account = self._send(AccountRecord, f"/v1/accounts/{_uid(uid)}").root
         if str(account.account_uid) != _uid(uid):
             raise OperationMismatch("Unexpected account in account response.")
         return account

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-30
+
+- Accept the assigned account UID on completed registration requests. Preserve explicit
+  account capabilities and address-only accounts in the Python client.
+- Describe repeated holdings filters as an array in the exported OpenAPI document.
+
+- Add optional managed-account contracts, lifecycle flags, release family and
+  environment metadata to the shared account explorer schema.
+
+- Document Production deployments for read-only connectors, including
+  workload access checks, hosted account sync and independent Markets
+  readback after a flat observation.
+
 ## [0.1.3] - 2026-12-29
 
 - Publish an explicit empty holdings set for a verified flat account and

@@ -196,6 +196,26 @@ def test_the_site_lists_only_the_signed_in_persons_requests(api_client, local_ca
     assert (item["action"], item["environment"], item["status"]) == ("register", "live", "pending")
 
 
+def test_completed_registration_returns_the_new_account(api_client, local_caller):
+    from ms_markets_connectors.contracts.account_management import AccountKeyRequest as Receipt
+
+    request = key_request(
+        requester_uid=local_caller.uid,
+        status="completed",
+        account_uid="new-account",
+        completed_at=NOW,
+    )
+    with patch(
+        f"{provider.package}.api.app.services.account_key_requests.get_own_account_key_request",
+        return_value=request,
+    ):
+        response = api_client.get(f"/v1/accounts/key-requests/{request.uid}")
+
+    assert response.status_code == 200
+    receipt = Receipt.model_validate(response.json())
+    assert (receipt.status, receipt.account_uid) == ("completed", "new-account")
+
+
 def test_submitting_keys_completes_the_persons_registration_request(api_client, local_caller):
     request = key_request(requester_uid=local_caller.uid)
     with (

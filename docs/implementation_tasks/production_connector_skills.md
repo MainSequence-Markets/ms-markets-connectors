@@ -65,8 +65,34 @@ Environment before writes. The local checkout defaulted to Production.
 current state. A set without rows is distinct from a missing observation.
 Downstream applications that still select the last position need migration.
 
-Hosted connector workflow access, deployment and requester isolation remain
-separate release checks.
+## Production deployment and verification
+
+The hosted Hyperliquid API supports authenticated, read-only capture for
+the original ETH perpetual. The Production workflow built one image, ran the private MetaTables
+migration on that image, then activated the API. The operator ran enrollment
+separately. The release tree passed 55 offline tests with other provider
+projects blocked. The published connector dependency available at image build
+time lacked the new holdings helpers, so the image carries a provider-local
+copy. Verify the pinned wheel in a clean environment before rollout.
+
+- Anonymous discovery returned 401. Authenticated discovery and readiness
+  returned 200. A sync before enrollment and a missing operation returned 404.
+- The API's workload was active with requester delegation disabled. Branch
+  access matched the workflow's reader grants. The sync trace showed successful
+  calls to Markets and MetaTables. The downstream logs omitted principal UIDs.
+- A dedicated account used a fresh public address with no open positions.
+  The owner retrieved the saved successful operation. A separate SDK process
+  matched the set UID, UTC timestamp and zero positions against the exact and
+  latest Markets sets. The native holdings-by-fund response identified the
+  same set with empty funds and residuals.
+- The revocation Job reported its change while the platform still showed
+  `PENDING`. After the run succeeded and the API restarted from zero replicas,
+  the same caller received 404 for both the operation and a new sync. The
+  test account was marked inactive. An independent read confirmed that only
+  the original holdings set remained.
+- The exercise used one human caller. It did not cover a second live user,
+  delegated requests or nonempty holdings. Execution and public ingress
+  stayed disabled. No orders or synthetic positions were submitted.
 
 The comparison below records the earlier six-skill baseline.
 

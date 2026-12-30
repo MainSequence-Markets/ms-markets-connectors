@@ -37,6 +37,33 @@ def response(code, data):
     return SimpleNamespace(status_code=code, json=lambda: data)
 
 
+def test_explorer_client_preserves_switches_and_address_account_identity():
+    transport = Mock()
+    uid = str(uuid4())
+    row = {
+        "account_uid": uid,
+        "uid": uid,
+        "unique_identifier": "address:test",
+        "account_name": "Reader",
+        "is_paper": True,
+        "account_is_active": True,
+        "credential_source": "none",
+        "network": "testnet",
+    }
+    transport.request.side_effect = [
+        response(200, {"capabilities": [], "accounts": {"register": True, "rotate": False}}),
+        response(200, row),
+        response(200, row | {"account_uid": str(uuid4())}),
+    ]
+    client = ConnectorClient(transport)
+    flags = client.capabilities().accounts
+    assert flags.registration and not flags.rotate
+    account = client.account(uid)
+    assert account.network == "testnet" and not account.credentials_stored
+    with pytest.raises(OperationMismatch):
+        client.account(uid)
+
+
 def test_poll_observes_terminal_failure_without_replaying():
     account, queued, failure = operation()
     transport = Mock()

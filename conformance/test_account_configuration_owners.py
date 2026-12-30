@@ -16,6 +16,8 @@ from owners import (
     registration,
 )
 
+from ms_markets_connectors.services.account_deletion import AccountDeletion
+
 AccountOwner = provider.module("account.ownership").AccountOwner
 AccountConfigurations = provider.module("account.services").AccountConfigurations
 _claimed_account_in_use = provider.module("account.services")._claimed_account_in_use
@@ -211,7 +213,7 @@ def test_only_the_owner_removes_the_keys(vouching) -> None:
 
 
 def test_deleting_an_account_takes_the_exact_confirmation(vouching) -> None:
-    deleted = SimpleNamespace(summary=lambda: {"account_uid": ACCOUNT_UID, "deleted": True})
+    deleted = AccountDeletion(account_uid=ACCOUNT_UID, ended_portfolio_count=0)
     with (
         patch(
             f"{provider.package}.api.app.services.accounts.get_account_registration",
