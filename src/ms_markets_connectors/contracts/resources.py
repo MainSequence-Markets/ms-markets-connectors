@@ -67,7 +67,7 @@ class AccountOwnerResponse(BaseModel):
     user_uid: str
 
 
-class AccountResponse(BaseModel):
+class AccountIdentity(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     @model_validator(mode="before")
@@ -91,13 +91,6 @@ class AccountResponse(BaseModel):
     account_name: str
     is_paper: bool
     account_is_active: bool
-    credential_source: Literal["managed", "imported"] = "managed"
-    # False after the owner removed the keys (``credentials_removed``); the keys themselves are
-    # never part of a response.
-    credentials_stored: bool = True
-    credentials_removed: bool = False
-    credentials_updated_at: Any | None = None
-    credentials_updated_by_user_uid: str | None = None
     # Null only for a registration whose key author was never recorded (revision 0022).
     owner: AccountOwnerResponse | None = None
     status: str | None = None
@@ -106,6 +99,27 @@ class AccountResponse(BaseModel):
     equity: Any | None = None
     cash: Any | None = None
     buying_power: Any | None = None
+
+
+class AccountResponse(AccountIdentity):
+    """Existing broker contract. Legacy producers may omit the managed-key defaults."""
+
+    credential_source: Literal["managed", "imported"] = "managed"
+    # False after the owner removed the keys (``credentials_removed``); the keys themselves are
+    # never part of a response.
+    credentials_stored: bool = True
+    credentials_removed: bool = False
+    credentials_updated_at: Any | None = None
+    credentials_updated_by_user_uid: str | None = None
+
+
+class AddressAccountResponse(AccountIdentity):
+    """Public-address reader. Require an explicit discriminator on the wire."""
+
+    credential_source: Literal["none"]
+    credentials_stored: Literal[False] = False
+    credentials_removed: Literal[False] = False
+    network: str = Field(min_length=1)
 
 
 class HoldingsCaptureRequest(BaseModel):

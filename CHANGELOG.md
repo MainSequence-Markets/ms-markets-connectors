@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Add optional managed-account contracts, lifecycle flags, release family and
+  environment metadata to the shared account explorer schema.
+
+- Document Production deployments for read-only connectors, including
+  workload access checks, hosted account sync and independent Markets
+  readback after a flat observation.
+
 ## [0.1.3] - 2026-12-29
 
 - Publish an explicit empty holdings set for a verified flat account and
