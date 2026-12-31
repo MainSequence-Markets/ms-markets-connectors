@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Resolve native perpetuals from complete ordered catalogs. Register missing
+  dependencies and verify typed asset UIDs on sync independently of account enrollment.
+
 - Add deployment workflow rendering, source checks and clean-install guidance.
 
 - Support public address registration scoped to the owner, market and network.

@@ -16,6 +16,13 @@ Use the application's existing API entry point. Keep venue logic in services.
 
 ## HTTP and identity
 
+Describe supported markets separately from stored inventory. On a
+registration-only preflight, report zero holdings writes. The shared explorer
+blocks unresolved symbols, so use that field only for actual blockers.
+A missing instrument that sync can register is not a registration blocker.
+Never infer execution authorization from the presence of a Markets asset.
+
+
 Read [api.py](references/api.py) for the application factory and an offline
 discovery check. It takes an account service backed by the provider's registration
 and operation stores. Use the [account workflow](../ms-connectors-account-sync/SKILL.md)

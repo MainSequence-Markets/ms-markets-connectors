@@ -41,9 +41,33 @@ Read the installed `ms_markets/assets/asset_model_extension` and
    Check the trading calendar by stored UID and source. Resolve collateral and
    the underlying index in the target Environment. A similarly named currency
    registered for another venue may represent a different instrument. Never
-   reuse another Environment's UID pins. For limited rollouts disclose the
-   precise contract allowlist and reject complete reports containing unknown
-   nonzero positions before publishing any subset.
+   reuse another Environment's UID pins.
+
+## Discover on demand during account sync
+
+Keep the venue's supported universe, the destination's registered inventory
+and permission to trade independent. A seed list of registered assets is
+never an implicit allowlist. Wallet enrollment and preflight must work before
+any of its instruments exist. Do not send pending registrations as blocking
+`unresolved_symbols` when registration writes no holdings.
+
+- Freeze network and the full ordered catalog with the account observation.
+  For an ordinal-based venue call `services.instrument_sync.perpetual_universe`
+  with every (symbol, size decimals, delisted) tuple in the original order.
+  Keep native case. Mainnet and testnet can differ in ordinal, listing status,
+  lot precision and oracle identity. Scope identifiers to the venue and network.
+- Validate the entire nonzero book with `held_perpetuals`. For supported
+  instruments, call `ensure_catalog_rows` under the provider registration guard,
+  first for any missing underlying references and then for typed contracts.
+  The read callback returns verified identifier-to-UUID mappings. It must raise
+  on a conflict and omit only absent rows. The create callback receives only
+  missing identifiers. Use deterministic keys and bounded Markets API batches.
+  Confirm the stored terms, calendar and UIDs before writing holdings.
+- Reject ambiguous, unknown or delisted open positions and unverifiable terms.
+  Never modify a conflicting row, publish a subset, or treat a failed capture as
+  flat. Retrying a frozen observation must reuse any rows successfully registered.
+  Check a second sync and a cold restart. Neither should rewrite verified assets.
+  Flat accounts need no asset registration. Auto-registration grants no trading rights.
 
 ## Publish and verify
 

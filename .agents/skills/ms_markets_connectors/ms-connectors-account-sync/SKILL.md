@@ -15,6 +15,14 @@ All short module paths below start at `ms_markets_connectors`.
 
 ## Registration and ownership
 
+A watch that registers without publishing positions must work with an empty
+instrument catalog. Separate public account validation from asset resolution.
+At sync, resolve the full nonzero book and register missing instruments before
+publishing. Test a new symbol, an existing one, a short, a conflict, and a
+flat close. Check both network-specific UIDs and precision. Follow the
+[on-demand registration flow](../ms-connectors-register-assets/SKILL.md).
+
+
 Follow [the runtime](../ms-connectors-markets-runtime/SKILL.md) and
 [registration](../ms-connectors-register-assets/SKILL.md) for a deployed reader.
 Persist the verified owner pair, canonical account UID, source, environment
