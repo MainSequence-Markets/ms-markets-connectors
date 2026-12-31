@@ -5,6 +5,11 @@ description: Build or extend a broker or exchange adapter using ms-markets-conne
 
 # Build a provider from its data
 
+Design for an independent installation first. Keep organization, account,
+asset and release identities out of defaults. Add the
+[clean installation test](../ms-connectors-operate-provider/references/clean-install.md)
+before calling an adapter portable.
+
 ## Choose the deliverable
 
 For a new checkout preview `ms-markets-connectors onboard --path . --dry-run --json`

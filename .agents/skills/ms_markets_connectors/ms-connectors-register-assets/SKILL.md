@@ -5,6 +5,12 @@ description: Plan, validate and register venue assets, typed derivatives and hol
 
 # Register instruments before account publication
 
+Discover registered instruments from the destination's catalog. Check the
+full stored terms and calendar link before use. Build new instruments from
+a reviewed semantic plan. Include two active symbols and a delisted row in
+the [clean installation test](../ms-connectors-operate-provider/references/clean-install.md)
+so that filtering cannot change the native ordinal.
+
 Begin with [the catalog](../ms-connectors-build-provider/SKILL.md) and
 [the Markets runtime](../ms-connectors-markets-runtime/SKILL.md).
 Read the installed `ms_markets/assets/asset_model_extension` and

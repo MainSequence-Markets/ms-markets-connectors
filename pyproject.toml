@@ -16,6 +16,7 @@ dependencies = [
   "ms-markets>=6.6.0",
   "mainsequence-command-center>=0.1.0,<0.2",
   "pydantic>=2.12.2,<3",
+  "pyyaml>=6,<7",
 ]
 
 [project.scripts]

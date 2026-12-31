@@ -5,6 +5,11 @@ description: Package, deploy and operate a read-only or trading connector in a M
 
 # Operate a connector
 
+Make the [clean installation and upgrade checks](references/clean-install.md)
+part of consumer CI. Validate the public template and the actual private
+deployment overlay separately. Never replace a live navigation policy with
+the portable defaults.
+
 For an authorized Production deployment, use the
 [hosted release checks](references/production.md) for branch selection,
 the exact image, workload authentication and account readback. Keep the

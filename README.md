@@ -49,6 +49,19 @@ for an authenticated API. Add only the capabilities your provider supports.
 The [provider guide](docs/migration.md#developer-skills) includes prompts and
 commands to exercise all nine skills offline.
 
+### Check a clean installation
+
+Use the [clean installation and upgrade checklist](.agents/skills/ms_markets_connectors/ms-connectors-operate-provider/references/clean-install.md)
+in each consumer. Check portable sources with
+`python -m ms_markets_connectors.testing.portability FILE ...`.
+Render one workflow at a time with
+`python -m ms_markets_connectors.cli.deployment WORKFLOW --key KEY --portable`.
+Save stdout to a different file for review. This disables new browser access
+or removes navigation declarations. On upgrades use `--preserve-from PREVIOUS`
+instead. For explicit changes supply trusted `--site-origin` values on FastAPI
+or `--user` and `--team` values on the site. No command deploys a release.
+
+
 ## Read capabilities and sync an account
 
 Pass an authenticated HTTP session with a fixed base URL. For a hosted release,

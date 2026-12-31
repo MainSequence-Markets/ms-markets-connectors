@@ -5,6 +5,12 @@ description: Wire a connector to the authorized Markets API and durable provider
 
 # Start the Markets client and provider storage
 
+Use the authenticated SDK workload context for hosted entry points.
+Select the Production role in workflow scope. Reject a local checkout
+and foreign endpoint overrides in the hosted path. Verify the same code
+against two distinct branch and Environment identities. Resolve Markets
+dependencies independently in each installation.
+
 Use `ms-markets-connectors onboard --path .` in the consuming environment.
 Read `ms_markets/start_here/SKILL.md` and `ms_markets/platform/producer_boundary/SKILL.md`
 under `.agents/skills/`. The following checklist also works with just the connector wheel.

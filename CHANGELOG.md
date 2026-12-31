@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Add deployment workflow rendering, source checks and clean-install guidance.
+
 - Support public address registration scoped to the owner, market and network.
   Advertise optional API wallet enrollment separately from read access and trading.
 

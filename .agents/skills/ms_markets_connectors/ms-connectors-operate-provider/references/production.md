@@ -88,9 +88,11 @@ Never retry a sync just because a client disconnected.
   Let the SDK acquire access and wait for cold starts. Verify readiness
   actually reads private storage and Markets. Check an unbound account is
   refused before the first capture. A missing operation should be hidden too.
-- Bind the verified owner through an operator-only channel. Restrict its runner
-  policy. Confirm that the Job uses the expected commit and has settled.
-  Neither the caller nor the sync request may choose the owner or venue address.
+- For self-service public watches, register through the authenticated site and
+  verify the network and scoped account identity. For operator-only enrollment,
+  restrict the runner policy and verify the completed Job and its commit. Derive
+  ownership from verified authority. A sync request cannot choose the owner or
+  replace the bound address.
 - Send one sync without automatic POST retries. Check the operation's status,
   read it again as its owner, and compare the saved result to the Markets
   set by account, UTC time, set UID and rows. Check the latest set separately.

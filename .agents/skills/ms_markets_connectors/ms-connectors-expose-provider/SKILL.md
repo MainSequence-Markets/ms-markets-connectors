@@ -5,6 +5,11 @@ description: Expose a provider built with ms-markets-connectors through authenti
 
 # Serve the capabilities the provider implements
 
+For embedded sites use `connectorEmbedSettings` from the TypeScript
+companion when available. Resolve the API by repository and workflow key.
+Treat parent origins, API CORS and verified caller identity as separate
+checks. Exercise [fresh and existing deployments](../ms-connectors-operate-provider/references/clean-install.md).
+
 Use `ms-markets-connectors[fastapi,testing]` for the HTTP example. Keep the
 provider package importable without starting a broker or opening a connection.
 Use the application's existing API entry point. Keep venue logic in services.

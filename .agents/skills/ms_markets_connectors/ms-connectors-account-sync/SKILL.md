@@ -5,6 +5,11 @@ description: Implement provider-side account registration, holdings capture and 
 
 # Connect an account reader to a durable operation
 
+For publicly readable addresses, authorize the signed-in user's own watch.
+A venue-level trading delegation is separate. Test two users and two
+networks without an operator address list. Preserve existing legacy mainnet
+bindings and verify access denial across owners after restart.
+
 Start with an authorized [provider reader](../ms-connectors-build-provider/SKILL.md).
 All short module paths below start at `ms_markets_connectors`.
 
