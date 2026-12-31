@@ -99,3 +99,33 @@ def test_export_resolves_references_and_keeps_bodyless_sync():
                 walk(value)
 
     walk(schema)
+
+
+def test_watch_identity_and_write_only_wallet():
+    from ms_markets_connectors.contracts.explorer import ApiWalletEnrollment
+    from ms_markets_connectors.services.address import scoped_address_key
+    from ms_markets_connectors.services.ownership import AccountOwner
+
+    address = "0x" + "ab" * 20
+
+    def key(user, network, addr=address):
+        return scoped_address_key(
+            AccountOwner.main_sequence_user(user), market="perps", network=network, address=addr
+        )
+
+    assert key("one", "testnet") == key("one", "testnet", "0x" + address[2:].upper())
+    assert len({key(u, n) for u in ("one", "two") for n in ("mainnet", "testnet")}) == 4
+    secret = "f" * 64
+    form = {
+        "network": "testnet",
+        "address": address,
+        "api_wallet_address": "0x" + "cd" * 20,
+        "api_wallet_private_key": secret,
+    }
+    wallet = ApiWalletEnrollment(**form)
+    assert secret not in repr(wallet) + wallet.model_dump_json()
+    with pytest.raises(ValidationError):
+        ApiWalletEnrollment(**form, owner="one")
+    assert explorer_openapi()["components"]["schemas"]["ApiWalletEnrollment"]["properties"][
+        "api_wallet_private_key"
+    ]["writeOnly"]

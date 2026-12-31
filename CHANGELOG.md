@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Support public address registration scoped to the owner, market and network.
+  Advertise optional API wallet enrollment separately from read access and trading.
+
 ## [0.1.4] - 2026-12-30
 
 - Accept the assigned account UID on completed registration requests. Preserve explicit

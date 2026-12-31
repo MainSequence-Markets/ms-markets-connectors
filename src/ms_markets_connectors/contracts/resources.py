@@ -120,6 +120,9 @@ class AddressAccountResponse(AccountIdentity):
     credentials_stored: Literal[False] = False
     credentials_removed: Literal[False] = False
     network: str = Field(min_length=1)
+    address: str | None = None
+    # Public monitoring never depends on separately stored signing credentials.
+    api_wallet_address: str | None = None
 
 
 class HoldingsCaptureRequest(BaseModel):

@@ -119,3 +119,17 @@ targets are supported.
 | Reopen store | Same owner can read the same operation, another owner cannot |
 
 Expose these outcomes using the [provider API skill](../ms-connectors-expose-provider/SKILL.md).
+
+## Public wallet readers
+
+For a public EVM reader, use AddressRegistration and scoped_address_key. Derive
+ownership from verified request identity. Separate mainnet and testnet and check
+the stored network before every capture. Test two users watching the same
+address, isolation of histories, idempotent retries and legacy registrations.
+
+Expose AccountAccess on configuration. A public address never proves control.
+Offer ApiWalletEnrollment only on a separate authenticated owner action. Verify
+the derived agent address, network, active delegation and expiry with the venue.
+Seal the delegated private key with account and owner context. Never collect a
+master key, log request bodies, include credentials in a review or imply that
+storing keys enables trading. Removing credentials must preserve public sync.

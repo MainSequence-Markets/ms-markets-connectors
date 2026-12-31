@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from mainsequence_command_center import ResourceCollection
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel, SecretStr
 from pydantic.json_schema import models_json_schema
 
 from .account_management import (
@@ -28,6 +28,27 @@ from .resources import (
 )
 
 
+class AccountAccess(BaseModel):
+    """Authentication for reading and signing are independent capabilities."""
+
+    read_auth: Literal["public_address", "api_key"]
+    networks: list[Literal["mainnet", "testnet"]] = Field(default_factory=list)
+    api_wallet_enrollment: bool = False
+    trading_enabled: bool = False
+
+
+class ApiWalletEnrollment(BaseModel):
+    """Write-only delegated EVM credential, submitted separately from registration."""
+
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+    network: Literal["testnet", "mainnet"]
+    address: str = Field(pattern=r"^0x[0-9a-fA-F]{40}$")
+    api_wallet_address: str = Field(pattern=r"^0x[0-9a-fA-F]{40}$")
+    api_wallet_private_key: SecretStr = Field(
+        exclude=True, repr=False, min_length=64, max_length=66
+    )
+
+
 class ConnectorConfiguration(BaseModel):
     """Optional server-supplied project metadata. Callers never choose the acting user."""
 
@@ -35,6 +56,7 @@ class ConnectorConfiguration(BaseModel):
     organization_environment_name: str | None = None
     agent_uid: str | None = None
     request_user_uid: str | None = None
+    account_access: AccountAccess | None = None
     account_family: str | None = None
     paper_environment: str | None = None
     migrated_market_data_profiles: list[str] | None = None
@@ -121,6 +143,8 @@ class RegistrationReview(BaseModel):
     cash_asset_identifiers_to_ensure: list[str] = Field(default_factory=list)
     would_write_holdings: int = Field(ge=0)
     unresolved_symbols: list[str]
+    network: Literal["mainnet", "testnet"] | None = None
+    address: str | None = None
     account_number: str | None = None
     status: str | None = None
     credential_source: str | None = None
@@ -155,6 +179,7 @@ ROUTES = {
     "discovery": ("get", _ACCOUNTS + "/discovery", ResourceDiscoveryResponse),
     "detail": ("get", _DETAIL, AccountRecord),
     "update": ("patch", _DETAIL, AccountRecord),
+    "enrollApiWallet": ("post", _DETAIL + "/actions/enroll-api-wallet", AddressAccountResponse),
     "removeKeys": ("post", _DETAIL + "/actions/remove-keys", AccountKeysRemoved),
     "deletionReview": ("post", _DETAIL + "/actions/delete/preflight", AccountDeletionReview),
     "deleteAccount": ("delete", _DETAIL, AccountDeleted),
@@ -178,7 +203,11 @@ def explorer_openapi() -> dict[str, Any]:
     models = {route[2] for route in ROUTES.values()} | {AddressRegistration}
     _, schema = models_json_schema(
         [(model, "serialization") for model in sorted(models, key=lambda m: m.__name__)]
-        + [(ManagedRegistration, "validation"), (AccountPatch, "validation")],
+        + [
+            (ApiWalletEnrollment, "validation"),
+            (ManagedRegistration, "validation"),
+            (AccountPatch, "validation"),
+        ],
         by_alias=True,
         ref_template="#/components/schemas/{model}",
     )
@@ -226,11 +255,12 @@ def explorer_openapi() -> dict[str, Any]:
                     "application/json": {"schema": {"type": "object", "additionalProperties": True}}
                 },
             }
-        if name == "update":
+        if name in {"update", "enrollApiWallet"}:
+            schema_name = "AccountPatch" if name == "update" else "ApiWalletEnrollment"
             operation["requestBody"] = {
                 "required": True,
                 "content": {
-                    "application/json": {"schema": {"$ref": "#/components/schemas/AccountPatch"}}
+                    "application/json": {"schema": {"$ref": f"#/components/schemas/{schema_name}"}}
                 },
             }
         if name == "deleteAccount":
