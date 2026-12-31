@@ -84,3 +84,16 @@ stuck operations. On outage pause dispatch, recover pending operations by
 stable identity, verify readback and only then resume. On a bad release restore
 the compatible image and lock. Recheck readiness, migration compatibility,
 caller isolation, history and scheduled work before declaring recovery.
+
+## Benchmark sync
+
+Measure first creation and repeat publication separately. Record provider
+network, number of positions, missing instruments, fill volume and cache hits.
+Use comparable public fixtures or dedicated approved accounts. Never delete
+registered assets to manufacture a cold run. Compare the same clock across
+releases, distinguishing persisted operation time from end-to-end HTTP time.
+Correlate release logs by request and trace. Count dependency calls by service
+and avoid adding overlapping durations. Verify posted quantities, directions,
+timestamps and stable asset IDs directly through Markets. Check flat, lost
+receipt, conflict and recovery cases offline. Revoke temporary bindings after
+verification. Document sample size and differences in workload.

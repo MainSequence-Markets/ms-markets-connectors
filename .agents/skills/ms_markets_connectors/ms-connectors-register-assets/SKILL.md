@@ -98,3 +98,16 @@ and decimal quantities after storage. Fail if precision changes.
 Reconcile an uncertain response before retrying. Reject different holdings
 at the same instant, including a flat/open mismatch. Finish with
 [account sync](../ms-connectors-account-sync/SKILL.md).
+
+## Reuse verified instruments safely
+
+Own a bounded `services.instrument_resolver.InstrumentResolver` per provider
+and Markets environment. Use network-qualified identifiers, with versions
+covering current native terms, listing eligibility and configuration.
+Pass a load_verified callback that resolves all misses in batches. The
+resolver coordinates overlapping keys within a process. Retain uniqueness
+and conflict checks across processes. Only cache immutable, verified public
+identities. Set a short explicit TTL and use check_cached for mutable links
+and economic terms. Refresh on recovery. Evict on disagreement and fail
+closed. Re-read written instruments before caching them. Test parallel
+overlapping books, changed terms, expiry, process restart and separate networks.

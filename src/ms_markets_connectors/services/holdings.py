@@ -6,6 +6,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from uuid import UUID
 
+from .sync_context import counted
+
 
 @dataclass(frozen=True)
 class Snapshot:
@@ -50,8 +52,13 @@ def read_snapshot(account_uid: UUID | str, at: datetime | None = None) -> Snapsh
 
     account = UUID(str(account_uid))
     filters = {} if at is None else {"time_index": _utc(at)}
-    headers = AccountHoldingsSet.filter(
-        account_uid=account, order_by="-time_index", limit=2, **filters
+    headers = counted(
+        "markets",
+        AccountHoldingsSet.filter,
+        account_uid=account,
+        order_by="-time_index",
+        limit=2,
+        **filters,
     )
     if not headers:
         return None
@@ -63,8 +70,12 @@ def read_snapshot(account_uid: UUID | str, at: datetime | None = None) -> Snapsh
         or (len(headers) > 1 and (at is not None or headers[1].time_index >= when))
     ):
         raise ValueError("Ambiguous or conflicting Markets holdings set.")
-    found = AccountHoldingsSnapshots.get(
-        account_uid=account, holdings_date=when, include_asset_detail=True
+    found = counted(
+        "markets",
+        AccountHoldingsSnapshots.get,
+        account_uid=account,
+        holdings_date=when,
+        include_asset_detail=True,
     )
     if found is None:
         raise ValueError("Markets account unavailable.")
@@ -106,7 +117,9 @@ def publish_flat(account_uid: UUID | str, at: datetime) -> UUID:
     if existing := verify():
         return existing.holdings_set_uid
     try:
-        receipt = AccountHoldingsSet.create(account_uid=account, time_index=when)
+        receipt = counted(
+            "markets", AccountHoldingsSet.create, account_uid=account, time_index=when
+        )
     except PermissionError:
         raise
     except Exception:

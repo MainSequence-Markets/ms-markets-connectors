@@ -146,3 +146,21 @@ the derived agent address, network, active delegation and expiry with the venue.
 Seal the delegated private key with account and owner context. Never collect a
 master key, log request bodies, include credentials in a review or imply that
 storing keys enables trading. Removing credentials must preserve public sync.
+
+## Measure and publish a fresh capture
+
+- Activate a new `services.sync_context.SyncContext` inside the authorized
+  operation. Use `measure` for elapsed stages, `counted` for logical remote
+  calls and `once` for request-local immutable lookups. Use fixed metric
+  names. Never label metrics with identifiers, keys or addresses. Spans can
+  overlap. Finish the durable operation even after the dispatch deadline.
+- Overlap independent reads with `ctx.parallel` after authorization. Do not
+  reuse credentials, owner checks or account state across operations.
+- For an existing verified account with no inline asset or cash creation,
+  `services.publication.HoldingsPublisher(transactions).publish` accepts
+  account, at, positions and asset_uids. Set fresh=True only under the
+  exclusive claim for a newly frozen observation on Markets with immutable
+  registration (overwrite=False). It verifies the receipt and exact nonempty
+  positions, including asset UIDs, direction, size and time. On replay or
+  recovery leave fresh=False. Reconcile unknown outcomes before retrying.
+  Continue using publish_flat and header-aware read_snapshot for empty books.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Add per-sync timing and lookup reuse, a bounded resolver for verified
+  instrument identities and exact readback of nonempty holdings publications.
+
 - Resolve native perpetuals from complete ordered catalogs. Register missing
   dependencies and verify typed asset UIDs on sync independently of account enrollment.
 
